@@ -5637,7 +5637,7 @@ function triggerNodeForStep() {
 function spawnBattleUnits(nType, forcedHeroId) {
   const mp = MAPS[S.mapIdx];
   B.curEncounterType = nType;
-  B.enemies = []; B.projectiles = []; B.captureAnim = null;
+  B.enemies = []; B.projectiles = [];
 
   const lvBase = mp.lvMin + Math.floor((S.stepIdx / 29) * (mp.lvMax - mp.lvMin));
   const pool = mp.pool[S.weather] || mp.pool.day;
@@ -5655,17 +5655,19 @@ function spawnBattleUnits(nType, forcedHeroId) {
 
   for (let i = 0; i < count; i++) {
     const isBossUnit = (nType === 'boss' && i === 1) || (nType === 'elite' && i === 1) || nType === 'hidden';
+    const isBeast = nType === 'boss' && i === 1 && !forcedHeroId;
+    const beast = isBeast ? beastBossForMap(S.mapIdx) : null;
     const hid = forcedHeroId && i === 0 ? forcedHeroId
-      : (nType === 'boss' && i === 1) ? mp.bossId
+      : isBeast ? beast.id
       : pickWeightedHero(pool);
-    const def = ROSTER_BY_ID[hid];
+    const def = isBeast ? beastDef(beast) : ROSTER_BY_ID[hid];
     const tc = TIER_CFG[def.tier];
     const lv = Math.max(1, lvBase + (nType === 'boss' && i === 1 ? 4 : isBossUnit ? 2 : (i - 1)));
-    const stg = stageForLv(lv);
-    preloadHero(hid, stg);
+    const stg = isBeast ? 3 : stageForLv(lv);
+    if (isBeast) { beastImg(beast, false); beastImg(beast, true); } else preloadHero(hid, stg);
     const rc = ROLE_CFG[def.role];
     // Máu quái dày hơn hẳn để trận kéo dài, có qua lại chiêu thức thay vì chết nhanh
-    const mult = (nType === 'boss' && i === 1) ? 6.8
+    const mult = (nType === 'boss' && i === 1) ? 7.6
       : nType === 'boss' ? 3.0
       : (nType === 'elite' && i === 1) ? 5.0
       : nType === 'elite' ? 3.1
@@ -5682,21 +5684,21 @@ function spawnBattleUnits(nType, forcedHeroId) {
       homeX: slot.x, homeY: slot.y, x: slot.x, y: slot.y,
       hp: maxHp, maxHp, atk, defStat: Math.round(rc.def * lvS * 0.62),
       atkCd: 0.75 + i * 0.35, skillCd: 4.5 + i * 1.8 + Math.random() * 1.5, skillCycle: 0,
+      isBeastBoss: isBeast, beast, phase: 1, godUsed: false,
       animRow: 0, frame: i * 4, frameTimer: 0, atkTimer: 0, lungeX: 0, hitFlash: 0, captured: false
     });
   }
 
   const lead = B.enemies.find(e => e.isBoss) || B.enemies[0];
-  const unowned = B.enemies.find(e => !S.owned[e.id]);
+  const unowned = B.enemies.find(e => !e.isBeastBoss && !S.owned[e.id]);
   const tagMap = {
     boss: '👑 BOSS ẢI 30', elite: '🟥 QUÁI TINH ANH',
     hidden: '🌟 TƯỚNG HIẾM ẨN NÁU', battle: '🌿 Quái'
   };
   const extraTxt = count > 1 ? ` cùng ${count - 1} đồng đội!` : '!';
-  setDialogue(
-    `${tagMap[nType] || '🌿'}: [${lead.def.tier}] ${lead.def.name} (Lv.${lead.lv})${extraTxt}${unowned ? ` [Chưa có [${unowned.def.tier}] ${unowned.def.name}!]` : ''}`,
-    !!unowned
-  );
+  setDialogue(lead.isBeastBoss
+    ? `👑 BOSS ẢI 30: ${lead.def.name} (Lv.${lead.lv}) — PHASE 1: chỉ Skill 1-4, hạ xuống 50% máu nó vào PHASE 2 mở Skill 5!`
+    : `${tagMap[nType] || '🌿'}: [${lead.def.tier}] ${lead.def.name} (Lv.${lead.lv})${extraTxt}${unowned ? ` [Chưa có [${unowned.def.tier}] ${unowned.def.name}!]` : ''}`);
   B.state = 'fighting';
   renderPartyOverlay();
 }
@@ -5757,12 +5759,65 @@ function startSpecialBattle(mode) {
 // Thu phục theo tỉ lệ khi thắng trận — không ném banh, không Hổ Phù/Kim Long.
 // Tỉ lệ gốc theo tier; thắng tinh anh ×1,6, thắng Boss ×2,2 (trần 80%).
 const CAP_RATE = { N: 0.18, R: 0.13, S: 0.08, SR: 0.03 };
+
+// Boss thần thú 2 phase ở ải 30 mỗi map (24 con xoay vòng theo map):
+// Phase 1 chỉ có Skill 1-4 (ULT là Skill 4), máu xuống 50% vào Phase 2
+// mới mở Skill 5 làm ULT; Skill 6 Thần Skill tung 1 lần khi máu dưới 25%.
+const BEAST_BOSSES = [
+  { id:'boss01', name:'Thanh Long Thần Đế', c1:'#10b981', skills:['Thanh Long Trảo Ảnh','Long Uy Hộ Thể','Cửu Tiêu Lôi Châu','Thanh Phong Long Quyển','Lôi Đình Phá Thiên','Cửu Thiên Thanh Long Giáng Thế'] },
+  { id:'boss02', name:'Kim Liên Thiên Mã', c1:'#f59e0b', skills:['Kim Giác Thánh Thương','Thánh Liên Gia Hộ','Liên Hoa Thánh Vũ','Nhật Dực Quang Chấn','Thiên Quang Trụ Phạt','Thánh Liên Vạn Quang Phán Quyết'] },
+  { id:'boss03', name:'Huyền Vũ Hải Đế', c1:'#0ea5e9', skills:['Thủy Xà Phệ Kích','Huyền Giáp Kim Thành','Bắc Hải Toàn Qua','Hàn Băng Hải Trụ','Thương Hải Trọng Lãng','Bắc Hải Huyền Vũ Trấn Thế'] },
+  { id:'boss04', name:'Chu Tước Niết Bàn', c1:'#ef4444', skills:['Anh Hoa Hỏa Vũ','Niết Bàn Trọng Sinh','Phần Thiên Hỏa Liên','Xích Dực Lưu Tinh','Phượng Vũ Cửu Thiên','Chu Tước Niết Bàn Phần Thiên'] },
+  { id:'boss05', name:'Thao Thiết', c1:'#a855f7', skills:['Ma Nhãn Thôn Phệ','Hắc Giác Xung Kích','Ám Hỏa Phệ Hồn','Địa Ngục Ma Trảo','Huyết Nguyệt Hấp Tinh','Thao Thiết Thôn Thiên'] },
+  { id:'boss06', name:'Cùng Kỳ', c1:'#c084fc', skills:['Tử Lôi Lĩnh Vực','Hắc Dực Loạn Vũ','Lôi Hổ Phác Sát','Tử Tinh Phá Địa','Cuồng Phong Tử Điện','Cùng Kỳ Diệt Thế Lôi'] },
+  { id:'boss07', name:'Đào Ngột', c1:'#f97316', skills:['Dung Nham Bá Thể','Liệt Nha Húc Sơn','Nham Thạch Phun Trào','Địa Liệt Dung Trì','Vẫn Thạch Địa Ngục','Viêm Ngục Phần Thiên'] },
+  { id:'boss08', name:'Hỗn Độn', c1:'#ef4444', skills:['Hỗn Độn Thánh Luân','Xích Vũ Lưu Tinh','Hỗn Mang Xung Ba','Thiên Hỏa Liên Hoàn','Tinh Vân Hỗn Độn','Hỗn Độn Khai Thiên'] },
+  { id:'boss09', name:'Bạch Trạch Thần Thú', c1:'#fbbf24', skills:['Quang Thương Xuyên Phá','Thiên Thư Hộ Thể','Thất Tinh Quang Trận','Thiên Nhãn Trấn Áp','Vạn Quyển Thiên Phạt','BẠCH TRẠCH THÁNH ĐIỂN'] },
+  { id:'boss10', name:'Chu Tước Viêm Hoàng', c1:'#f97316', skills:['Xích Diễm Phượng Vũ','Niết Bàn Thánh Hỏa','Liệt Hỏa Trụ Thiên','Liên Hoàn Hỏa Tước','Chu Tước Triển Dực','CHU TƯỚC NIẾT BÀN'] },
+  { id:'boss11', name:'Băng Tinh Thiên Mã', c1:'#38bdf8', skills:['Băng Thương Đột Kích','Băng Giáp Thánh Quang','Thiên Dực Trảm Băng','Hàn Băng Ngục Tù','Vạn Tiễn Băng Tinh','TUYỆT ĐỐI LINH ĐỘ'] },
+  { id:'boss12', name:'Chúc Long Viêm Đế', c1:'#ef4444', skills:['Long Trảo Liệt Diễm','Chúc Long Chiếu Thế','Thái Dương Viêm Cầu','Song Long Trảo Trảm','Xích Long Hống Thiên','CHÚC LONG KHAI THIÊN'] },
+  { id:'boss13', name:'Xích Viêm Kỳ Lân', c1:'#f97316', skills:['Hỏa Giác Trảm','Viêm Lân Thánh Thể','Cửu Vĩ Hỏa Trụ','Xích Viêm Lưu Tinh','Nhật Thực Hỏa Lân','KỲ LÂN PHẦN THIÊN'] },
+  { id:'boss14', name:'Đại Địa Thần Ngưu', c1:'#d97706', skills:['Kim Giác Húc','Bất Động Kim Cương','Địa Chấn Liệt Sơn','Hoàng Kim Cự Thạch','Nham Đế Cuồng Nộ','THẦN NGƯU PHÁ ĐỊA'] },
+  { id:'boss15', name:'Tinh Lôi Thần Lang', c1:'#38bdf8', skills:['Tinh Trảo Lôi','Tinh Lôi Thần Tốc','Thiên Lang Liên Lôi','Quang Tinh Xuyên Phá','Tinh Hà Lôi Ngục','THIÊN LANG PHẠT THẾ'] },
+  { id:'boss16', name:'Thương Hải Thần Hổ', c1:'#06b6d4', skills:['Bích Thủy Giác Kích','Bích Hải Hồi Nguyên','Thủy Triều Liên Hoàn','Hải Tuyền Băng Tinh','Thương Hải Cuồng Xoáy','HẢI THẦN GIÁNG LÂM'] },
+  { id:'boss17', name:'Anh Hoa Cửu Vĩ Hồ', c1:'#f59e0b', skills:['Anh Hoa Trảm','Cửu Vĩ Linh Hỏa','Nguyệt Hoa Lạc','Tiên Hồ Hộ Thể','Huyền Nguyệt Phần Hoa','Cửu Thiên Anh Hoa Phán'] },
+  { id:'boss18', name:'Bạch Hổ Bắc Cực', c1:'#f59e0b', skills:['Băng Lôi Trảo','Hàn Tinh Phá','Cực Quang Lôi Ấn','Chiến Hồn Cực Bắc','Bạch Hổ Khiếu Thiên','Vạn Cổ Băng Lôi Phạt'] },
+  { id:'boss19', name:'Chu Tước Niết Bàn', c1:'#f59e0b', skills:['Liệt Vũ Phi Xạ','Viêm Tâm Bạo','Thiên Dương Lạc Ấn','Niết Bàn Tái Sinh','Chu Tước Dực Trảm','Xích Dương Phượng Hoàng Kiếp'] },
+  { id:'boss20', name:'Thanh Long Vân Hải', c1:'#f59e0b', skills:['Long Châu Phóng','Thương Hải Tuyền','Thanh Long Tức','Vân Hải Hộ Long','Bích Ba Long Nộ','Thiên Long Xuất Hải Quyết'] },
+  { id:'boss21', name:'Tử Tinh Tam Nhãn Báo Thần', c1:'#c084fc', skills:['Tử Tinh Liên Trảo','Tam Nhãn Thiên Khai','Tinh Trụ Phá Địa','Không Gian Cắt Xé','Thiên Nhãn Trừng Phạt','TỬ TINH BÁO THẦN GIÁNG THẾ'] },
+  { id:'boss22', name:'Hoàng Cốc Thanh Trư Thần', c1:'#4ade80', skills:['Kim Nha Đột Kích','Phong Mùa Thần Giáp','Hoàng Cốc Toàn Phong','Địa Liệt Ngọc Chấn','Song Nha Phá Sơn','HOÀNG CỐC THẦN TRƯ ĐẠP THIÊN'] },
+  { id:'boss23', name:'Bạch Băng Kim Lộc Thần', c1:'#38bdf8', skills:['Nguyệt Băng Trảm','Băng Tinh Thánh Ấn','Thánh Thương Băng Điện','Cực Quang Liên Nguyệt','Băng Cung Thánh Phán','CỰC QUANG KIM LỘC GIÁNG LÂM'] },
+  { id:'boss24', name:'Hồng Liên Hải Tiên Thần', c1:'#fb7185', skills:['San Hô Triều Quyển','Ngọc Trai Thánh Quang','Hồng Liên Tỏa Nở','Thiên Hoa Triều Vũ','Bích Hải Hồng Liên Trận','TIÊN LÝ HỒNG LIÊN HẢI LONG'] },
+];
+const BEAST_IMG = {};
+function beastBossForMap(mapIdx) { return BEAST_BOSSES[mapIdx % BEAST_BOSSES.length]; }
+function beastDef(b) {
+  if (!b._def) {
+    b._def = {
+      id: b.id, name: b.name, tier: 'SR', role: 'fighter', elem: 'pyro',
+      c1: b.c1, c2: '#fbbf24', fmt: 'beast',
+      stages: [{ name: b.name }, { name: b.name }, { name: b.name }, { name: b.name }],
+      skills: b.skills.map(n => ({ name: n }))
+    };
+  }
+  return b._def;
+}
+function beastImg(b, atk) {
+  const key = b.id + (atk ? '_atk' : '_idle');
+  if (!BEAST_IMG[key]) {
+    const im = new Image(); im.decoding = 'async';
+    im.src = 'assets/bosses/' + key + '.webp';
+    BEAST_IMG[key] = im;
+  }
+  return BEAST_IMG[key];
+}
 function captureChance(e, nt) {
   return Math.min(0.80, CAP_RATE[e.def.tier] * (nt === 'boss' ? 2.2 : nt === 'elite' ? 1.6 : 1));
 }
 function rollCaptures(nt) {
   const msgs = [];
   for (const e of B.enemies) {
+    if (e.isBeastBoss) continue;
     if (Math.random() >= captureChance(e, nt)) continue;
     if (!S.owned[e.id]) {
       S.owned[e.id] = { lv: Math.max(1, e.lv), exp: 0, stage: 0 };
@@ -6217,13 +6272,35 @@ function updateBattle(rawDt) {
     if (e.atkTimer > 0) { e.atkTimer -= dt; e.animRow = 2; } else e.animRow = 0;
     advanceAnim(e, dt);
 
+    // Boss thần thú: máu <= 50% vào Phase 2, mở Skill 5 làm ULT, công +20%
+    if (e.isBeastBoss && e.phase === 1 && e.hp <= e.maxHp * 0.5) {
+      e.phase = 2; e.atk = Math.round(e.atk * 1.2);
+      e.skillCd = Math.min(e.skillCd, 1.2); e.hitFlash = 0.3;
+      B.popups.push({ x: e.x, y: e.y - 96, text: '🔥 PHASE 2!', col: '#f87171', big: true, t: 0, dur: 1.4 });
+      spawnSparks(e.x, e.y - 30, [e.def.c1, '#fbbf24', '#ffffff'], 36);
+      setDialogue(`🔥 ${e.def.name} vào PHASE 2! Mở Skill 5: ${e.def.skills[4].name} — cẩn thận!`);
+      if (V6 && S.soundOn) V6.audio.play('cutin', true);
+    }
+    // Skill 6 Thần Skill: tung 1 lần khi Phase 2 máu dưới 25%
+    if (e.isBeastBoss && e.phase === 2 && !e.godUsed && e.hp <= e.maxHp * 0.25 && activeAllies.length) {
+      e.godUsed = true; e.skillCd = 8;
+      e.animRow = 2; e.frame = 0; e.atkTimer = 0.9; e.lungeX = -24;
+      const sk6 = e.def.skills[5];
+      B.popups.push({ x: e.x, y: e.y - 96, text: `★ ${sk6.name}`, col: '#fde047', big: true, t: 0, dur: 1.4 });
+      B.skillFx.push({ kind: 'cross', sx: e.x, sy: e.y, tx: activeAllies[0].x, ty: activeAllies[0].y, c1: e.def.c1, c2: '#fbbf24', t: 0, dur: 0.8 });
+      setDialogue(`★ THẦN SKILL — ${e.def.name}: ${sk6.name}!`);
+      for (const a of activeAllies) hitUnit(e, a, e.atk * 2.0, e.def.c1, false);
+      if (V6 && S.soundOn) V6.audio.play('cutin', true);
+      continue;
+    }
+
     // ULT của quái = skill mới nhất theo bậc cấp, tự xuất theo nhịp:
     // tinh anh/boss đánh lan cả đội, quái thường dồn 1 tướng
     e.skillCd = (e.skillCd === undefined ? 6 : e.skillCd) - dt;
     if (e.skillCd <= 0 && activeAllies.length) {
       e.skillCd = e.isBoss ? 8 : 9;
       e.animRow = 2; e.frame = 0; e.atkTimer = 0.7; e.lungeX = -20;
-      const sk = e.def.skills[ULT_SLOT[stageForLv(e.lv)]];
+      const sk = e.def.skills[e.isBeastBoss ? (e.phase >= 2 ? 4 : 3) : ULT_SLOT[stageForLv(e.lv)]];
       B.popups.push({ x: e.x, y: e.y - 74, text: `⚡ ${sk.name}`, col: '#fca5a5', big: !!e.isBoss, t: 0, dur: 1.0 });
       B.skillFx.push({ kind: e.isBoss ? 'cross' : 'slash', sx: e.x, sy: e.y, tx: activeAllies[0].x, ty: activeAllies[0].y, c1: e.def.c1, c2: e.def.c2, t: 0, dur: 0.55 });
       if (e.isBoss) {
@@ -6242,7 +6319,7 @@ function updateBattle(rawDt) {
       const tank = activeAllies.find(x => x.def.role === 'tank');
       const tgt = (tank && Math.random() < 0.55) ? tank : activeAllies[Math.floor(Math.random() * activeAllies.length)];
       // Đánh thường của quái: 30% tự xuất 1 skill cũ
-      const eOld = oldSkillSlots(stageForLv(e.lv));
+      const eOld = e.isBeastBoss ? (e.phase >= 2 ? [0, 1, 2, 3] : [0, 1, 2]) : oldSkillSlots(stageForLv(e.lv));
       if (eOld.length && Math.random() < 0.30) {
         const slot = eOld[Math.floor(Math.random() * eOld.length)];
         const sk = e.def.skills[slot];
@@ -6430,7 +6507,14 @@ function drawUnitSprite(u, isAlly) {
   const st = def.stages[Math.min(3, stg)];
   let img = null, sx = 0, sy = 0, sw = 96, sh = 96;
 
-  if (def.fmt === '48f') {
+  if (def.fmt === 'beast') {
+    img = beastImg(u.beast, u.animRow === 2);
+    if (img && img.complete && img.naturalWidth > 0) {
+      sw = 128; sh = 128;
+      const cell = u.frame % 16;
+      sx = (cell % 4) * sw; sy = Math.floor(cell / 4) * sh;
+    }
+  } else if (def.fmt === '48f') {
     img = getSheetImg(st.sheetKey);
     if (img && img.complete && img.naturalWidth > 0) {
       sw = Math.round(img.naturalWidth / 16); sh = Math.round(img.naturalHeight / 3);
@@ -6468,7 +6552,7 @@ function drawUnitSprite(u, isAlly) {
 
   const dx = u.x + (u.lungeX || 0), dy = u.y;
   const facing = isAlly ? 1 : -1;
-  const scale = (u.isBoss ? 1.18 : 1.0) * (1 + stg * 0.05);
+  const scale = u.isBeastBoss ? (u.phase >= 2 ? 1.85 : 1.6) : (u.isBoss ? 1.18 : 1.0) * (1 + stg * 0.05);
   const sz = Math.round((sw >= 120 ? 96 : 86) * scale);
 
   ctx.fillStyle = 'rgba(0,0,0,0.34)';
@@ -6507,7 +6591,15 @@ function drawUnitSprite(u, isAlly) {
     }
   }
 
-  const bw = u.isBoss ? 58 : 42, bx = dx - bw / 2, by = dy - sz * 0.62 - 6;
+  const bw = u.isBeastBoss ? 92 : u.isBoss ? 58 : 42, bx = dx - bw / 2, by = dy - sz * 0.62 - 6;
+  if (u.isBeastBoss) {
+    ctx.font = '900 11px system-ui'; ctx.textAlign = 'center';
+    ctx.fillStyle = u.phase >= 2 ? '#f87171' : '#fbbf24';
+    ctx.fillText(`${u.def.name} • PHASE ${u.phase}/2`, dx, by - 5);
+    // Vạch mốc 50% máu chuyển phase
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(bx + bw / 2 - 1, by - 1.5, 2, 8);
+  }
   ctx.fillStyle = '#181c2e';
   ctx.beginPath(); ctx.roundRect(bx - 1.5, by - 1.5, bw + 3, 8, 4); ctx.fill();
   ctx.fillStyle = isAlly ? (u.hp / u.maxHp < 0.3 ? '#ef4444' : '#f43f5e') : '#e11d48';
