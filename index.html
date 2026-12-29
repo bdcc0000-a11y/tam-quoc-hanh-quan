@@ -5371,7 +5371,8 @@ function defaultSave() {
     actCd: { lubu: 0, gold: 0 },
     gacha: { pityS: 0, pitySR: 0, total: 0 },
     clearedMaps: {},
-    hpState: {} // tỉ lệ máu còn lại của từng tướng, giữ nguyên qua các trận
+    hpState: {}, // tỉ lệ máu còn lại của từng tướng, giữ nguyên qua các trận
+    lastSeen: 0 // mốc đóng/khóa game gần nhất, tính farm idle khi quay lại
   };
 }
 
@@ -5394,6 +5395,7 @@ try {
 } catch (_) {}
 
 function saveGame(showMsg = false) {
+  S.lastSeen = Date.now();
   try {
     if (!S.hpState) S.hpState = {};
     for (const a of B.allies) S.hpState[a.id] = a.dead ? 0 : Math.max(0, Math.min(1, a.hp / a.maxHp));
@@ -5602,15 +5604,6 @@ function openEventCard(evObj) {
   `).join('');
   cont.querySelectorAll('.ev-btn').forEach(btn => btn.addEventListener('click', () => chooseEventOption(Number(btn.dataset.evi))));
   document.getElementById('eventOvl').classList.remove('hidden');
-
-  if (S.autoEv) {
-    const autoIdx = evObj.autoPick != null ? evObj.autoPick : 0;
-    const validIdx = (!evObj.choices[autoIdx] || evObj.choices[autoIdx].disabled)
-      ? evObj.choices.findIndex(c => !c.disabled) : autoIdx;
-    setTimeout(() => {
-      if (B.state === 'event' && B.pendingEvent === evObj) chooseEventOption(Math.max(0, validIdx));
-    }, Math.round(850 / S.speed));
-  }
 }
 
 function chooseEventOption(idx) {
@@ -5908,6 +5901,63 @@ function spawnSparks(x, y, cols, n = 10) {
     B.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 28, sz: 2.5 + Math.random() * 3, col: cols[i % cols.length], t: 0, dur: 0.32 + Math.random() * 0.3 });
   }
   if (B.sparks.length > 160) B.sparks.splice(0, B.sparks.length - 160);
+}
+
+// Game idle: đóng game/khóa máy vẫn tự farm quanh ải hiện tại (1 trận/phút,
+// thưởng 50% trận thật, tối đa 12 giờ) nhưng KHÔNG qua ải, KHÔNG qua map,
+// máu đội giữ nguyên. Quay lại nhận tổng kết rồi chơi tiếp đúng chỗ cũ.
+function claimIdleFarm() {
+  const now = Date.now();
+  const last = S.lastSeen || 0;
+  if (!last || B.pendingEvent) { if (!B.pendingEvent) S.lastSeen = now; return null; }
+  const elapsedSec = Math.floor((now - last) / 1000);
+  S.lastSeen = now;
+  if (elapsedSec < 120) return null;
+  const cappedSec = Math.min(elapsedSec, 12 * 3600);
+  const battles = Math.floor(cappedSec / 60);
+  const mp = MAPS[S.mapIdx];
+  const goldPer = Math.round((115 + mp.id * 50) * 0.5);
+  const expPer = Math.round((58 + mp.id * 29) * 0.5);
+  let gold = goldPer * battles;
+  const exp = expPer * battles;
+  let dans = 0;
+  for (let i = 0; i < battles; i++) if (Math.random() < 0.01) dans++;
+  // Thu phục idle: mỗi trận 1 lượt xét, tỉ lệ bằng 1/20 trận thật, tối đa 3 tướng
+  const capMsgs = [];
+  const pool = mp.pool[S.weather] || mp.pool.day;
+  for (let i = 0; i < battles && capMsgs.length < 3; i++) {
+    const hid = pickWeightedHero(pool);
+    const def = ROSTER_BY_ID[hid];
+    if (Math.random() >= CAP_RATE[def.tier] / 20) continue;
+    if (!S.owned[hid]) {
+      const lv = Math.round((mp.lvMin + mp.lvMax) / 2);
+      S.owned[hid] = { lv, exp: 0, stage: 0 };
+      capMsgs.push(`🎉 Thu phục [${def.tier}] ${def.name} (Lv.${lv})`);
+    } else {
+      S.owned[hid].lv = Math.min(199, S.owned[hid].lv + 1); gold += 280;
+      capMsgs.push(`✨ Trùng [${def.tier}] ${def.name} +1 cấp`);
+    }
+  }
+  S.dans += dans;
+  grantRewards(gold, exp);
+  const prevState = B.state;
+  const hrs = Math.floor(cappedSec / 3600), mins = Math.floor((cappedSec % 3600) / 60);
+  const timeTxt = hrs > 0 ? `${hrs} giờ ${mins} phút` : `${mins} phút`;
+  openEventCard({
+    icon: '⏰', title: `Đội Tự Farm ${timeTxt}`,
+    desc: `Trong lúc anh vắng mặt, đội tự farm ${battles} trận quanh Ải ${S.stepIdx + 1}/30 Map ${mp.id} (không qua ải/map, máu giữ nguyên): +${gold.toLocaleString('vi-VN')} Bạc, +${exp.toLocaleString('vi-VN')} EXP${dans ? `, +${dans} Đột Phá Đan` : ''}.${capMsgs.length ? ' ' + capMsgs.join(' • ') + '.' : ''}`,
+    choices: [{
+      label: '✅ Nhận & Chơi Tiếp', sub: `Tiếp tục đúng Ải ${S.stepIdx + 1}/30 Map ${mp.id}`, tag: 'IDLE',
+      run: () => {
+        B.state = (prevState === 'fighting' || prevState === 'pause') ? prevState : 'walking';
+        if (B.state === 'walking') B.walkTimer = 0.85;
+        renderRightEncounters(); saveGame(false);
+        return 'fighting'; // không tự qua ải
+      }
+    }]
+  });
+  syncTopBar();
+  return { battles, gold, exp, dans, capMsgs };
 }
 
 function onVictoryEncounter() {
@@ -7225,14 +7275,22 @@ renderMapBuffsBar();
 updateActivityUI();
 document.querySelectorAll('.spd-opt').forEach(x => x.classList.toggle('active', Number(x.dataset.spd) === S.speed));
 B.state = 'walking'; B.walkTimer = 0.85;
+claimIdleFarm();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) saveGame(false);
+  else claimIdleFarm();
+});
+window.addEventListener('pagehide', () => saveGame(false));
 
-let lastTs = 0, uiAccum = 0;
+let lastTs = 0, uiAccum = 0, saveAccum = 0;
 function loop(ts) {
   const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
   lastTs = ts;
   updateBattle(dt);
   renderCanvas();
   uiAccum += dt;
+  saveAccum += dt;
+  if (saveAccum >= 15) { saveAccum = 0; saveGame(false); }
   if (uiAccum >= 0.12) {
     uiAccum = 0;
     updatePartyBarsFast();
