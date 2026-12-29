@@ -987,7 +987,7 @@
     <!-- RIGHT SIDEBAR (Encounter Pool by Tier & Weather) -->
     <aside class="sidebar-right">
       <div class="enc-hdr">
-        <div class="enc-title">👥 Tướng gặp ở Map này <span class="enc-help" title="Ngày gặp N & R • Mưa gặp R & S • Đêm gặp S & SR! Thắng trận có tỉ lệ thu phục tướng địch: N 35% • R 25% • S 15% • SR 8% (tinh anh ×1,6, Boss ×2,2)">?</span></div>
+        <div class="enc-title">👥 Tướng gặp ở Map này <span class="enc-help" title="Ngày gặp N & R • Mưa gặp R & S • Đêm gặp S & SR! Thắng trận có tỉ lệ thu phục tướng địch: N 18% • R 13% • S 8% • SR 3% (tinh anh ×1,6, Boss ×2,2)">?</span></div>
         <div class="enc-meta"><span id="encRouteLbl">Map 1</span> • <span id="encDiscLbl">0/10</span></div>
       </div>
 
@@ -5756,7 +5756,7 @@ function startSpecialBattle(mode) {
 
 // Thu phục theo tỉ lệ khi thắng trận — không ném banh, không Hổ Phù/Kim Long.
 // Tỉ lệ gốc theo tier; thắng tinh anh ×1,6, thắng Boss ×2,2 (trần 80%).
-const CAP_RATE = { N: 0.35, R: 0.25, S: 0.15, SR: 0.08 };
+const CAP_RATE = { N: 0.18, R: 0.13, S: 0.08, SR: 0.03 };
 function captureChance(e, nt) {
   return Math.min(0.80, CAP_RATE[e.def.tier] * (nt === 'boss' ? 2.2 : nt === 'elite' ? 1.6 : 1));
 }
