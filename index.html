@@ -5735,7 +5735,7 @@ function startSpecialBattle(mode) {
         atkCd: 0.7 + i * 0.3, animRow: 0, frame: 0, frameTimer: 0, atkTimer: 0, lungeX: 0, hitFlash: 0
       });
     });
-    setDialogue('👹 HOẠT ĐỘNG: Ma Thần Lữ Bố giáng lâm! Hạ gục nhận +1,800 Bạc, +3 Hổ Phù & +2 Đột Phá Đan!');
+    setDialogue('👹 HOẠT ĐỘNG: Ma Thần Lữ Bố giáng lâm! Hạ gục nhận +1,800 Bạc & +2 Đột Phá Đan!');
   } else {
     const goldIds = ['mitruc', 'taohong', 'chuthuong'];
     const slots = [{ x: 530, y: 268 }, { x: 492, y: 298 }, { x: 562, y: 318 }];
@@ -6051,7 +6051,7 @@ function onVictoryEncounter() {
     openEventCard({
       icon: '👑',
       title: `🏆 CHINH PHỤC MAP ${mp.id}: ${mp.name}!`,
-      desc: `Nhận +${goldGain.toLocaleString('vi-VN')} Bạc, +${expGain.toLocaleString('vi-VN')} EXP, +2 🎟️ Hổ Phù & +1 💎 Đột Phá Đan! Chọn hướng hành quân tiếp theo:`,
+      desc: `Nhận +${goldGain.toLocaleString('vi-VN')} Bạc, +${expGain.toLocaleString('vi-VN')} EXP, +2 💎 Đột Phá Đan! Chọn hướng hành quân tiếp theo:`,
       autoPick: 0,
       choices
     });
