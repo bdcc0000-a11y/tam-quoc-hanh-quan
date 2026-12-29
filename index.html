@@ -936,7 +936,7 @@
             <div class="sp-title">⚔️ ĐỘI HÌNH 3 TƯỚNG • BIẾN HÌNH MỞ KHÓA SKILL</div>
             <div class="sp-sub"><b>Bậc I:</b> Skill 1–2 • <b>Biến Hình Bậc II:</b> Mở Skill 3–4 • <b>Bậc III:</b> Mở Tuyệt Kỹ S5 (Cinema) • <b>Bậc IV:</b> Mở ★ Thần Kỹ S6!</div>
           </div>
-          <button class="sbtn green" id="btnHealAll">⛺ Hồi Đầy Máu (Miễn phí)</button>
+          <button class="sbtn green" id="btnHealAll">⛺ Máu chỉ hồi ở Lều Trại / tướng heal</button>
         </div>
         <div class="active3-grid" id="active3Grid"></div>
         <div class="sp-head" style="margin-top:4px">
@@ -5124,6 +5124,27 @@ function nodeTypeAt(mp, idx) {
   const raw = (mp && mp.nodes && mp.nodes[idx]) || 'battle';
   return NODE_REMAP[raw] || raw;
 }
+// Lều Trại cố định ải 8/16/24 ở mọi map để nhịp hồi máu đều (máu không tự hồi sau trận)
+MAPS.forEach(mp => {
+  mp.nodes = mp.nodes.map((raw, i) => {
+    if (i === 7 || i === 15 || i === 23) return 'camp';
+    const t = NODE_REMAP[raw] || raw;
+    return t === 'camp' ? (i % 2 ? 'battle' : 'event') : t;
+  });
+  mp.nodes[29] = 'boss';
+});
+
+// Tướng heal: Skill 2 hồi máu cả đội. Tướng khác Skill 2 không hồi máu.
+const HEALER_IDS = new Set(['thaivanco', 'thitich', 'toantong', 'hate', 'ngoquoc']);
+function healTeamByHealer(src, pct) {
+  for (const a of B.allies) {
+    if (a.dead) continue; // heal không hồi sinh, chỉ Lều Trại mới cứu tướng đã gục
+    const heal = Math.round(a.maxHp * pct);
+    a.hp = Math.min(a.maxHp, a.hp + heal);
+    B.popups.push({ x: a.x, y: a.y - 60, text: `+${heal} HP`, col: '#4ade80', big: false, t: 0, dur: 0.85 });
+  }
+  renderPartyOverlay();
+}
 
 const SYNERGIES = [
   { id: 'daovien', name: '🌸 Đào Viên Kết Nghĩa', check: (ids) => ['liubei','guanyu','zhangfei'].every(x => ids.includes(x)), desc: '+30% HP & +20% Công', atk: 0.20, hp: 0.30, rage: 0.15 },
@@ -5172,7 +5193,8 @@ function defaultSave() {
     mapBuffs: { atk: 0, crit: 0, shield: 0, goldMul: 0 },
     actCd: { lubu: 0, gold: 0 },
     gacha: { pityS: 0, pitySR: 0, total: 0 },
-    clearedMaps: {}
+    clearedMaps: {},
+    hpState: {} // tỉ lệ máu còn lại của từng tướng, giữ nguyên qua các trận
   };
 }
 
@@ -5195,6 +5217,10 @@ try {
 } catch (_) {}
 
 function saveGame(showMsg = false) {
+  try {
+    if (!S.hpState) S.hpState = {};
+    for (const a of B.allies) S.hpState[a.id] = a.dead ? 0 : Math.max(0, Math.min(1, a.hp / a.maxHp));
+  } catch (_) {}
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (_) {}
   if (showMsg) setDialogue('💾 Đã lưu tiến trình thành công!');
 }
@@ -5255,7 +5281,7 @@ function getHeroCombatStats(id) {
   for (const sy of syns) { atkMul += sy.atk; hpMul += sy.hp; rageMul += sy.rage; }
   const lvScale = 1 + (u.lv - 1) * 0.16;
   return {
-    maxHp: Math.round(rc.hp * lvScale * hpMul),
+    maxHp: Math.round(rc.hp * lvScale * hpMul * 1.45),
     atk: Math.round(rc.atk * lvScale * atkMul),
     def: Math.round(rc.def * tc.statMul * (1 + (u.lv - 1) * 0.09) * (1 + u.stage * 0.18)),
     spd: rc.spd,
@@ -5313,6 +5339,9 @@ function canAnyActiveEvolve() {
 }
 
 function syncAlliesFromTeam(preserveHp = true) {
+  // Ghi máu hiện tại của đội vào save trước khi dựng lại (đổi tướng/biến hình không hồi máu)
+  if (!S.hpState) S.hpState = {};
+  for (const a of B.allies) S.hpState[a.id] = a.dead ? 0 : Math.max(0, Math.min(1, a.hp / a.maxHp));
   const slots = [
     { x: 222, y: 266 },
     { x: 256, y: 298 },
@@ -5325,18 +5354,20 @@ function syncAlliesFromTeam(preserveHp = true) {
     preloadHero(id, u.stage);
     const st = getHeroCombatStats(id);
     const prev = oldMap[id];
-    const hpRatio = (preserveHp && prev && prev.maxHp > 0 && prev.hp > 0) ? Math.min(1, prev.hp / prev.maxHp) : 1;
+    const savedRatio = (S.hpState && typeof S.hpState[id] === 'number') ? S.hpState[id] : null;
+    const hpRatio = (preserveHp && prev && prev.maxHp > 0) ? Math.max(0, Math.min(1, prev.hp / prev.maxHp))
+      : (savedRatio !== null ? Math.max(0, Math.min(1, savedRatio)) : 1);
     return {
       idx, id, def, u,
       homeX: slots[idx].x, homeY: slots[idx].y,
       x: slots[idx].x, y: slots[idx].y,
-      hp: Math.max(1, Math.round(st.maxHp * hpRatio)),
+      hp: Math.round(st.maxHp * hpRatio),
       maxHp: st.maxHp, atk: st.atk, defStat: st.def, spd: st.spd, crit: st.crit, rageMul: st.rageMul,
       rage: prev ? Math.min(100, prev.rage) : (22 + idx * 12),
       atkCd: 0.4 + idx * 0.25,
       skillCd: 2.2 + idx * 0.9,
       skillCycle: 0,
-      animRow: 0, frame: idx * 3, frameTimer: 0, atkTimer: 0, lungeX: 0, hitFlash: 0, dead: false
+      animRow: 0, frame: idx * 3, frameTimer: 0, atkTimer: 0, lungeX: 0, hitFlash: 0, dead: hpRatio <= 0
     };
   });
   renderPartyOverlay();
@@ -5461,7 +5492,7 @@ function triggerNodeForStep() {
       autoPick: 0,
       choices: [
         { label: '🔥 Huyết Thệ Xuất Chinh (+25% Công suốt Map)', sub: 'Đổi 15% HP hiện tại lấy +25% Sát Thương cả 30 ải', tag: '+25% ATK', run: () => { B.allies.forEach(a => { if (!a.dead) a.hp = Math.max(1, Math.round(a.hp * 0.85)); }); B.mapBuffs.atk += 0.25; setDialogue('⛩️ Huyết Thệ thành công! Toàn đội +25% Công suốt bản đồ!'); } },
-        { label: '💚 Cầu Phúc An Bình (Hồi 100% HP & +55% Nộ)', sub: 'Hồi sinh & chữa lành toàn đội, nạp đầy Nộ sẵn sàng xả chiêu', tag: 'HỒI PHỤC', run: () => { B.allies.forEach(a => { a.dead = false; a.hp = a.maxHp; a.rage = Math.min(100, a.rage + 55); }); setDialogue('⛩️ Thần Miếu ban phúc: Hồi 100% HP & +55% Nộ!'); } },
+        { label: '🛡️ Cầu Phúc Hộ Thể (+55% Nộ & Khiên 2 ải)', sub: 'Khiên giảm 25% sát thương 2 ải tới, nạp nộ sẵn sàng xả chiêu (không hồi máu)', tag: 'HỘ THỂ', run: () => { B.mapBuffs.shield = Math.min(3, B.mapBuffs.shield + 2); B.allies.forEach(a => { if (!a.dead) a.rage = Math.min(100, a.rage + 55); }); setDialogue('⛩️ Cầu Phúc thành công! +55% Nộ & Khiên Hộ Thể 2 ải!'); } },
         { label: '⚡ Khai Nhãn Chí Mạng (+18% Bạo Kích suốt Map)', sub: 'Tăng bạo kích cho tất cả đòn đánh & kỹ năng trong Map này', tag: '+18% CRIT', run: () => { B.mapBuffs.crit += 0.18; setDialogue('⛩️ Khai Nhãn thành công! +18% Bạo Kích suốt Map!'); } }
       ]
     });
@@ -5548,7 +5579,7 @@ function spawnBattleUnits(nType, forcedHeroId) {
     const lvS = 1 + (lv - 1) * 0.15;
     const tierScale = 0.85 + tc.rank * 0.14;
     const maxHp = Math.round(rc.hp * lvS * mult * tierScale);
-    const atk = Math.round(rc.atk * lvS * (nType === 'boss' ? 0.82 : nType === 'elite' ? 0.62 : nType === 'hidden' ? 0.66 : 0.50) * tierScale);
+    const atk = Math.round(rc.atk * lvS * (nType === 'boss' ? 0.76 : nType === 'elite' ? 0.52 : nType === 'hidden' ? 0.60 : 0.46) * tierScale);
     const slot = count === 1 ? slots[1] : slots[i];
     B.enemies.push({
       uid: 'e_' + i + '_' + Date.now(),
@@ -5700,11 +5731,14 @@ function castTacticalSkill(a, slotIdx) {
     hitUnit(a, tgt, dmgRaw, a.def.c1, true);
   }
 
-  // Skill 2 also grants a quick self-heal/shield pulse!
+  // Skill 2: chỉ tướng heal mới hồi máu (cả đội 10%); tướng khác dồn nộ
   if (slotIdx === 1) {
-    const heal = Math.round(a.maxHp * 0.08);
-    a.hp = Math.min(a.maxHp, a.hp + heal);
-    B.popups.push({ x: a.x, y: a.y - 60, text: `+${heal} HP`, col: '#4ade80', big: false, t: 0, dur: 0.8 });
+    if (HEALER_IDS.has(a.id)) {
+      healTeamByHealer(a, 0.10);
+    } else {
+      a.rage = Math.min(100, a.rage + 18 * a.rageMul);
+      B.popups.push({ x: a.x, y: a.y - 60, text: '+18 Nộ', col: '#facc15', big: false, t: 0, dur: 0.8 });
+    }
   }
 
   B.skillFx.push({
@@ -5734,8 +5768,7 @@ function castAllyRageSkill(a) {
     const sk2 = a.def.skills[1];
     a.animRow = 2; a.frame = 0; a.atkTimer = 0.78;
     for (const e of alive) hitUnit(a, e, a.atk * 1.95, a.def.c2, true);
-    const heal = Math.round(a.maxHp * 0.12);
-    a.hp = Math.min(a.maxHp, a.hp + heal);
+    if (HEALER_IDS.has(a.id)) healTeamByHealer(a, 0.14);
     B.skillFx.push({ kind: 'aura', sx: a.x, sy: a.y, tx: tgt.x, ty: tgt.y, c1: a.def.c1, c2: a.def.c2, t: 0, dur: 0.7 });
     B.popups.push({ x: a.x, y: a.y - 78, text: `⚡ S2: ${sk2.name}!`, col: '#fef08a', big: true, t: 0, dur: 1.05 });
     setDialogue(`⚡ [Bậc I] ${a.def.name} tung Skill 2: ${sk2.name}! (Biến Hình Bậc II mở thêm S3–S4!)`);
@@ -5862,8 +5895,7 @@ function onVictoryEncounter() {
         tag: `MAP ${nextMp.id}`,
         run: () => {
           S.mapIdx = S.mapIdx + 1; S.stepIdx = 0;
-          resetMapBuffs();
-          B.allies.forEach(a => { a.dead = false; a.hp = a.maxHp; });
+          resetMapBuffs(); // máu giữ nguyên sang map mới, tới Lều Trại mới hồi
           renderChapterCard(); renderRouteBar(); renderRightEncounters(); saveGame(false);
           setDialogue(`🚀 Toàn quân tiến vào Map ${nextMp.id}/30: ${nextMp.name}!`);
           B.state = 'walking'; B.walkTimer = 0.8;
@@ -5876,8 +5908,7 @@ function onVictoryEncounter() {
       sub: 'Quay lại Ải 1 để tiếp tục săn tướng hiếm & cày tài nguyên tại bản đồ này',
       tag: 'FARM TIẾP',
       run: () => {
-        S.stepIdx = 0;
-        B.allies.forEach(a => { a.dead = false; a.hp = a.maxHp; });
+        S.stepIdx = 0; // farm lại từ ải 1, máu giữ nguyên
         renderChapterCard(); renderRouteBar(); saveGame(false);
         setDialogue(`🔄 Bắt đầu lượt hành quân mới tại Map ${mp.id}: ${mp.name}!`);
         B.state = 'walking'; B.walkTimer = 0.8;
@@ -5912,7 +5943,7 @@ function grantRewards(goldGain, expGain) {
     }
     const st = getHeroCombatStats(a.id);
     a.maxHp = st.maxHp; a.atk = st.atk; a.defStat = st.def; a.crit = st.crit;
-    if (!a.dead) a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * 0.18));
+    a.hp = Math.min(a.maxHp, a.hp); // máu giữ nguyên sau trận, chỉ Lều Trại / tướng heal mới hồi
     if (u.lv > prevLv) {
       triggerLevelUpFx(a, prevLv, u.lv, st.maxHp - oldSt.maxHp, st.atk - oldSt.atk, st.def - oldSt.def);
     }
@@ -6079,18 +6110,18 @@ function updateBattle(rawDt) {
       B.popups.push({ x: e.x, y: e.y - 74, text: `${e.isBoss ? '🟥' : '⚔️'} ${sk.name}`, col: '#fca5a5', big: !!e.isBoss, t: 0, dur: 1.0 });
       B.skillFx.push({ kind: e.isBoss ? 'cross' : 'slash', sx: e.x, sy: e.y, tx: activeAllies[0].x, ty: activeAllies[0].y, c1: e.def.c1, c2: e.def.c2, t: 0, dur: 0.55 });
       if (e.isBoss) {
-        for (const a of activeAllies) hitUnit(e, a, e.atk * 1.35, e.def.c1, false);
+        for (const a of activeAllies) hitUnit(e, a, e.atk * 1.25, e.def.c1, false);
       } else {
         const tank = activeAllies.find(x => x.def.role === 'tank');
         const tgt = (tank && Math.random() < 0.5) ? tank : activeAllies[Math.floor(Math.random() * activeAllies.length)];
-        hitUnit(e, tgt, e.atk * 1.55, e.def.c1, false);
+        hitUnit(e, tgt, e.atk * 1.45, e.def.c1, false);
       }
       continue;
     }
 
     e.atkCd -= dt;
     if (e.atkCd <= 0 && activeAllies.length) {
-      e.atkCd = e.isBoss ? 1.5 : 1.85; e.animRow = 2; e.frame = 0; e.atkTimer = 0.55;
+      e.atkCd = e.isBoss ? 1.65 : 2.0; e.animRow = 2; e.frame = 0; e.atkTimer = 0.55;
       const tank = activeAllies.find(x => x.def.role === 'tank');
       const tgt = (tank && Math.random() < 0.55) ? tank : activeAllies[Math.floor(Math.random() * activeAllies.length)];
       if (e.def.role === 'strategist') {
@@ -7070,8 +7101,7 @@ document.getElementById('btnResetSave').addEventListener('click', () => {
 });
 
 document.getElementById('btnHealAll').addEventListener('click', () => {
-  B.allies.forEach(a => { a.dead = false; a.hp = a.maxHp; });
-  renderPartyOverlay(); setDialogue('⛺ Toàn bộ 3 tướng đã hồi phục 100% HP!');
+  setDialogue('⛺ Máu đánh xong giữ nguyên! Chỉ hồi khi tới Lều Trại trên map, hoặc mang tướng heal (Thái Văn Cơ, Thi Tích, Toàn Tông, Hạ Tề, Ngô Quốc Thái) tung Skill 2 hồi máu cả đội.');
 });
 
 document.getElementById('btnActLubu').addEventListener('click', () => startSpecialBattle('lubu'));
