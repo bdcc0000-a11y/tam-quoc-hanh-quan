@@ -938,7 +938,7 @@
         <div class="sp-head">
           <div>
             <div class="sp-title">⚔️ ĐỘI HÌNH 3 TƯỚNG • BIẾN HÌNH MỞ KHÓA SKILL</div>
-            <div class="sp-sub"><b>Bậc I:</b> Skill 1–2 • <b>Biến Hình Bậc II:</b> Mở Skill 3–4 • <b>Bậc III:</b> Mở Tuyệt Kỹ S5 (Cinema) • <b>Bậc IV:</b> Mở ★ Thần Kỹ S6!</div>
+            <div class="sp-sub"><b>Bậc I:</b> Skill 1–2 • <b>Bậc II (Lv20):</b> Mở Skill 3–4 • <b>Bậc III (Lv40):</b> Mở Tuyệt Kỹ S5 (Cinema) • <b>Bậc IV (Lv60):</b> Mở ★ Thần Kỹ S6!</div>
           </div>
           <button class="sbtn green" id="btnHealAll">⛺ Máu chỉ hồi ở Lều Trại / tướng heal</button>
         </div>
@@ -5296,6 +5296,10 @@ const EVO_UNLOCK_TEXT = [
   'Mở Tuyệt Kỹ S5 (Cinema)',
   'Mở ★ Thần Kỹ S6'
 ];
+// Quy định tiến hóa theo cấp: Bậc II cần Lv20, Bậc III Lv40, Bậc IV Lv60
+// (vẫn tốn Đột Phá Đan như cũ; tướng đã biến hình từ trước giữ nguyên bậc)
+const EVO_REQ_LV = [20, 40, 60];
+function stageForLv(lv) { return lv >= 60 ? 3 : lv >= 40 ? 2 : lv >= 20 ? 1 : 0; }
 
 const ROLE_CFG = {
   tank:       { icon: '🛡️', label: 'Đỡ Đòn',  hp: 345, atk: 34, def: 15, spd: 1.05 },
@@ -5540,7 +5544,7 @@ function getEvoCost(id) {
 function canAnyActiveEvolve() {
   return S.team.some(id => {
     const u = S.owned[id];
-    return u && u.stage < 3 && S.dans >= getEvoCost(id);
+    return u && u.stage < 3 && u.lv >= EVO_REQ_LV[u.stage] && S.dans >= getEvoCost(id);
   });
 }
 
@@ -5699,7 +5703,7 @@ function spawnBattleUnits(nType, forcedHeroId) {
     const def = ROSTER_BY_ID[hid];
     const tc = TIER_CFG[def.tier];
     const lv = Math.max(1, lvBase + (nType === 'boss' && i === 1 ? 4 : isBossUnit ? 2 : (i - 1)));
-    const stg = (nType === 'boss' && i === 1) ? Math.min(3, Math.floor(mp.id / 7) + 1) : Math.min(3, Math.floor((lv - 1) / 18));
+    const stg = stageForLv(lv);
     preloadHero(hid, stg);
     const rc = ROLE_CFG[def.role];
     // Máu quái dày hơn hẳn để trận kéo dài, có qua lại chiêu thức thay vì chết nhanh
@@ -5912,7 +5916,7 @@ function castAllyRageSkill(a) {
     if (HEALER_IDS.has(a.id)) healTeamByHealer(a, 0.14);
     B.skillFx.push({ kind: 'aura', sx: a.x, sy: a.y, tx: tgt.x, ty: tgt.y, c1: a.def.c1, c2: a.def.c2, t: 0, dur: 0.7 });
     B.popups.push({ x: a.x, y: a.y - 78, text: `⚡ S2: ${sk2.name}!`, col: '#fef08a', big: true, t: 0, dur: 1.05 });
-    setDialogue(`⚡ [Bậc I] ${a.def.name} tung Skill 2: ${sk2.name}! (Biến Hình Bậc II mở thêm S3–S4!)`);
+    setDialogue(`⚡ [Bậc I] ${a.def.name} tung Skill 2: ${sk2.name}! (Lv20 Biến Hình Bậc II mở thêm S3–S4!)`);
     if (V6 && S.soundOn) V6.audio.play('sword', false);
     return;
   }
@@ -5924,7 +5928,7 @@ function castAllyRageSkill(a) {
     for (const e of alive) hitUnit(a, e, a.atk * 2.85, a.def.c2, true);
     B.skillFx.push({ kind: 'cross', sx: a.x, sy: a.y, tx: tgt.x, ty: tgt.y, c1: a.def.c1, c2: a.def.c2, t: 0, dur: 0.8 });
     B.popups.push({ x: a.x, y: a.y - 78, text: `💠 S4: ${sk4.name}!`, col: '#38bdf8', big: true, t: 0, dur: 1.1 });
-    setDialogue(`💠 [Bậc II] ${a.def.name} tung Skill 4: ${sk4.name}! (Biến Hình Bậc III mở Tuyệt Kỹ S5 Cinema!)`);
+    setDialogue(`💠 [Bậc II] ${a.def.name} tung Skill 4: ${sk4.name}! (Lv40 Biến Hình Bậc III mở Tuyệt Kỹ S5 Cinema!)`);
     if (V6 && S.soundOn) V6.audio.play('blade', false);
     return;
   }
@@ -6798,7 +6802,7 @@ function openHeroModal(id) {
   document.getElementById('hmTitle').innerHTML = `<span class="tbadge ${h.tier}">${h.tier}</span> ${h.name}`;
   document.getElementById('hmSub').textContent = `${FACTION_LBL[h.faction]} • ${ROLE_CFG[h.role].icon} ${ROLE_CFG[h.role].label} • Hệ số Tier ×${tc.statMul.toFixed(2)} • ${u ? `Bậc ${ROMAN[u.stage]} (Mở ${unlCnt}/6 Skill)` : 'Chưa chiêu mộ'}`;
 
-  const reqLabels = ['Bậc I (Mặc định)', 'Bậc I (Mặc định)', 'Biến Hình Bậc II', 'Biến Hình Bậc II', 'Biến Hình Bậc III (Cinema)', 'Biến Hình Bậc IV (★ Thần Hóa)'];
+  const reqLabels = ['Bậc I (Mặc định)', 'Bậc I (Mặc định)', 'Biến Hình Bậc II (Lv20)', 'Biến Hình Bậc II (Lv20)', 'Biến Hình Bậc III (Lv40, Cinema)', 'Biến Hình Bậc IV (Lv60, ★ Thần Hóa)'];
   document.getElementById('hmSkills').innerHTML = h.skills.map((sk, idx) => {
     const reqS = requiredStageForSkill(idx);
     const isUnl = u ? (u.stage >= reqS) : false;
@@ -7010,7 +7014,8 @@ function renderTeamView() {
     const h = ROSTER_BY_ID[id], u = S.owned[id], st = getHeroCombatStats(id);
     const lvCost = 90 + u.lv * 35;
     const evoCost = getEvoCost(id);
-    const canEvo = u.stage < 3 && S.dans >= evoCost;
+    const evoReqLv = u.stage < 3 ? EVO_REQ_LV[u.stage] : 0;
+    const canEvo = u.stage < 3 && u.lv >= evoReqLv && S.dans >= evoCost;
     const unlCnt = unlockedSkillCount(u.stage);
 
     const skHtml = h.skills.map((sk, si) => {
@@ -7047,7 +7052,7 @@ function renderTeamView() {
         <div class="sk-strip">${skHtml}</div>
         <div class="hs-btns">
           <button class="sbtn green" data-lvup="${id}" ${(S.gold < lvCost || u.lv >= 199) ? 'disabled' : ''}>${u.lv >= 199 ? '⬆ Cấp MAX' : `⬆ Cấp (${lvCost.toLocaleString('vi-VN')}🪙)`}</button>
-          <button class="sbtn gold" data-evo="${id}" ${!canEvo ? 'disabled' : ''}>${u.stage >= 3 ? '★ MAX BẬC IV' : `✨ Biến Hình (${evoCost}💎) • ${EVO_UNLOCK_TEXT[u.stage]}`}</button>
+          <button class="sbtn gold" data-evo="${id}" ${!canEvo ? 'disabled' : ''}>${u.stage >= 3 ? '★ MAX BẬC IV' : u.lv < evoReqLv ? `🔒 Biến Hình Bậc ${ROMAN[u.stage + 1]} cần Lv${evoReqLv} (đang Lv${u.lv})` : `✨ Biến Hình (${evoCost}💎) • ${EVO_UNLOCK_TEXT[u.stage]}`}</button>
         </div>
       </div>`;
   }).join('');
@@ -7082,7 +7087,7 @@ function renderTeamView() {
   }));
   g3.querySelectorAll('[data-evo]').forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.evo, u = S.owned[id], cost = getEvoCost(id);
-    if (u.stage >= 3 || S.dans < cost) return;
+    if (u.stage >= 3 || u.lv < EVO_REQ_LV[u.stage] || S.dans < cost) return;
     S.dans -= cost; u.stage++;
     const h = ROSTER_BY_ID[id];
     const unlockedMsg = u.stage === 1 ? 'Skill 3 & Skill 4!' : u.stage === 2 ? `Tuyệt Kỹ S5: ${h.skills[4].name}!` : `★ Thần Kỹ S6: ${h.skills[5].name}!`;
