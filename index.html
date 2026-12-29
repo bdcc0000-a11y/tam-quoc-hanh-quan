@@ -598,13 +598,13 @@
   }
   @media (max-width: 680px) {
     html, body {
-      overflow-x: hidden; overflow-y: auto; height: auto;
-      -webkit-overflow-scrolling: touch;
+      overflow: hidden; height: 100dvh; overscroll-behavior: none;
+      position: fixed; inset: 0; width: 100%;
     }
     #app {
-      height: auto; min-height: 100dvh;
-      padding: max(4px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-right)) calc(66px + env(safe-area-inset-bottom)) max(5px, env(safe-area-inset-left));
-      gap: 6px;
+      height: 100dvh; min-height: 0;
+      padding: max(4px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-right)) calc(62px + env(safe-area-inset-bottom)) max(5px, env(safe-area-inset-left));
+      gap: 5px;
     }
 
     /* Compact 2-row Header tailored for 375px (iPhone SE 2) */
@@ -632,8 +632,8 @@
     .cur-pill.pill-dan { grid-column: 4 / 5; }
 
     /* Workspace vertical stack: slim Map bar -> Center -> Right Encounters (route only) */
-    .workspace { display: flex; flex-direction: column; gap: 6px; }
-    .sidebar-left { order: 0; overflow: visible; gap: 0; }
+    .workspace { display: flex; flex-direction: column; gap: 5px; flex: 1; min-height: 0; }
+    .sidebar-left { order: 0; overflow: visible; gap: 0; flex: none; }
     .chap-card { padding: 7px 9px; gap: 4px; border-radius: 10px; }
     .chap-badge { width: 30px; height: 30px; font-size: 16px; border-radius: 8px; }
     .chap-sub { font-size: 9.5px; }
@@ -665,7 +665,7 @@
     }
     .nav-btn .nav-pill.muted { display: none !important; }
 
-    .center-col { order: 1; gap: 6px; }
+    .center-col { order: 1; gap: 5px; flex: 1; min-height: 0; }
 
     /* Compact Route Timeline */
     .route-bar { padding: 5px 7px; gap: 5px; border-radius: 9px; }
@@ -675,14 +675,15 @@
 
     /* Clean Unobstructed Battlefield + Docked Thumb Command Deck */
     .stage-wrap {
-      flex: none; aspect-ratio: auto; height: auto; min-height: 0;
+      flex: 1; aspect-ratio: auto; height: auto; min-height: 0;
       flex-direction: column; align-items: stretch; justify-content: flex-start;
       border-radius: 11px; background: #101526;
     }
     canvas#battleCanvas {
-      width: 100%; height: auto; aspect-ratio: 16 / 9;
-      object-fit: contain; flex: none;
+      width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: 100%;
+      object-fit: contain; flex: 1 1 auto; min-height: 0;
     }
+    .canvas-top-right, .party-overlay, .stage-bottom { flex: none; }
     .time-pill {
       top: 6px; left: 6px; padding: 3px 8px; font-size: 10.5px;
     }
@@ -753,10 +754,10 @@
     .ev-btn .eb-sub { font-size: 10px; }
 
     /* Sub-panels & Grids tuned for 375px */
-    .sub-panel { padding: 9px; gap: 8px; border-radius: 11px; overflow: visible; }
+    .sub-panel { padding: 9px; gap: 8px; border-radius: 11px; overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1; min-height: 0; }
     .sp-title { font-size: 13.5px; }
     .sp-sub { font-size: 10.5px; }
-    .active3-grid, .chap-grid, .shop-grid, .act-grid { grid-template-columns: 1fr; gap: 7px; }
+    .active3-grid, .chap-grid, .act-grid { grid-template-columns: 1fr; gap: 7px; }
     .box-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
     .bcard { padding: 7px 4px 5px; }
     .bcard img { width: 40px; height: 40px; }
@@ -768,15 +769,50 @@
     .modal-box { max-height: 88dvh; padding: 10px; gap: 7px; }
     .chap-grid, .skill-detail-list, .gacha-grid { -webkit-overflow-scrolling: touch; }
 
-    /* Right sidebar (Encounter Pool) shown cleanly below stage on Route tab only */
-    .sidebar-right { display: flex; order: 2; max-height: none; overflow: visible; padding: 9px; border-radius: 11px; }
-    .sidebar-right.mobile-hide { display: none; }
+    /* Encounter pool = tab "Tướng Map": ẩn mặc định, bấm tab mới hiện thay màn Hành Quân */
+    .sidebar-right { display: none; }
+    body[data-tab="enc"] .center-col { display: none; }
+    body[data-tab="enc"] .sidebar-right {
+      display: flex; order: 2; flex: 1; min-height: 0;
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 9px; border-radius: 11px;
+    }
     .w-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-    .ecard img { width: 32px; height: 32px; }
+    .ecard { aspect-ratio: auto; height: 76px; }
+    .ecard img { width: 30px; height: 30px; }
+  }
+
+  /* Phone thấp (Safari hiện thanh địa chỉ): thu gọn các hàng, canvas co theo phần còn lại */
+  @media (max-width: 680px) and (max-height: 620px) {
+    #app { gap: 3px; padding-bottom: calc(54px + env(safe-area-inset-bottom)); }
+    .hdr { gap: 3px; padding-bottom: 2px; }
+    .prof-ava { width: 24px; height: 24px; }
+    .prof-name { font-size: 10.5px; }
+    .ibtn { width: 27px; height: 27px; }
+    .cur-pill { height: 21px; font-size: 9.5px; }
+    .chap-card { padding: 4px 8px; gap: 2px; }
+    .chap-badge { width: 24px; height: 24px; font-size: 13px; }
+    .chap-title { font-size: 11.5px; }
+    .route-bar { padding: 3px 6px; }
+    .rnode { width: 19px; height: 19px; font-size: 9.5px; }
+    .workspace, .center-col { gap: 3px; }
+    .canvas-top-right { padding: 1px 5px 4px; gap: 3px; }
+    .ctbtn { min-height: 27px; padding: 3px; font-size: 9.5px; }
+    #btnRecruit, #btnRecruitGold { min-height: 29px; font-size: 10.5px; }
+    .party-overlay { padding: 3px 5px; }
+    .pmini { min-height: 38px; padding: 2px 4px; }
+    .pmini img { width: 24px; height: 24px; }
+    .pb { height: 4px; }
+    .stage-bottom { padding: 0 5px 4px; }
+    .dialogue-box { min-height: 30px; padding: 3px 7px; }
+    .dlg-text { font-size: 10px; }
+    .spd-opt { padding: 4px 7px; }
+    .nav-list { padding-top: 4px; }
+    .nav-btn { height: 40px; }
   }
 </style>
 </head>
-<body>
+<body data-tab="route">
 <div id="app">
   <!-- TOP HEADER BAR -->
   <header class="hdr">
@@ -821,7 +857,7 @@
         <button class="nav-btn" data-tab="team"><span class="nl"><span class="nico">⚔️</span><span>Đội Hình</span></span><span class="nav-pill muted" id="navTeamBadge">3 Tướng</span></button>
         <button class="nav-btn" data-tab="dex"><span class="nl"><span class="nico">📖</span><span>Đồ Giám</span></span><span class="nav-pill" id="navDexBadge">3</span></button>
         <button class="nav-btn" data-tab="act"><span class="nl"><span class="nico">🔥</span><span>Hoạt Động</span></span><span style="font-size:12px;color:#64748b">›</span></button>
-        <button class="nav-btn" data-tab="shop"><span class="nl"><span class="nico">🏪</span><span>Cửa Hàng</span></span><span style="font-size:12px;color:#64748b">›</span></button>
+        <button class="nav-btn" data-tab="enc"><span class="nl"><span class="nico">👥</span><span>Tướng Map</span></span><span class="nav-pill" id="navEncBadge">0/10</span></button>
       </nav>
 
       <div class="syn-mini-card">
@@ -851,7 +887,7 @@
 
         <div class="canvas-top-right">
           <button class="ctbtn on" id="btnAutoUlt" title="Tự động tung Chiêu Nộ (Bậc I: S2 • Bậc II: S4 • Bậc III: Tuyệt Kỹ S5 • Bậc IV: Thần Kỹ S6)">⚡ Auto-Skill</button>
-          <button class="ctbtn" id="btnAutoEv" title="Tự chọn khi gặp Đàn Tế / Thương Nhân / Kỳ Ngộ">🤖 Auto-SK</button>
+          <button class="ctbtn" id="btnAutoEv" title="Tự chọn khi gặp Đàn Tế / Quân Nhu Rơi / Kỳ Ngộ">🤖 Auto-SK</button>
           <button class="ctbtn" id="btnAutoCap" title="Tự động ném Hổ Phù thường bắt tướng chưa có (KHÔNG tự đốt Kim Long Phù)">🎟️ Auto-Bắt</button>
           <button class="ctbtn rec-btn" id="btnRecruit" disabled>🎟️ Chiêu Mộ</button>
           <button class="ctbtn gold-rec-btn" id="btnRecruitGold" title="Dùng Kim Long Hổ Phù bắt CHẮC CHẮN 100% tướng địch!" disabled>🌟 Kim Long</button>
@@ -962,22 +998,12 @@
         </div>
       </section>
 
-      <!-- VIEW 5: SHOP -->
-      <section class="sub-panel" id="view-shop">
-        <div class="sp-head">
-          <div>
-            <div class="sp-title">🏪 CỬA HÀNG QUÂN NHU</div>
-            <div class="sp-sub">Mua Hổ Phù thu phục tướng S/SR Ban Đêm, Đột Phá Đan để Biến Hình mở Skill 3–6!</div>
-          </div>
-        </div>
-        <div class="shop-grid" id="shopGrid"></div>
-      </section>
     </main>
 
     <!-- RIGHT SIDEBAR (Encounter Pool by Tier & Weather) -->
     <aside class="sidebar-right">
       <div class="enc-hdr">
-        <div class="enc-title">Gặp tại đây <span class="enc-help" title="Ngày gặp N & R • Mưa gặp R & S • Đêm gặp S & SR! Đánh yếu rồi ném Hổ Phù để Chiêu Mộ!">?</span></div>
+        <div class="enc-title">👥 Tướng gặp ở Map này <span class="enc-help" title="Ngày gặp N & R • Mưa gặp R & S • Đêm gặp S & SR! Đánh yếu rồi ném Hổ Phù để Chiêu Mộ!">?</span></div>
         <div class="enc-meta"><span id="encRouteLbl">Map 1</span> • <span id="encDiscLbl">0/10</span></div>
       </div>
 
@@ -1003,7 +1029,7 @@
         <span>🔥 <b>Phục Kích ×1.6</b></span>
         <span>⚔️ <b>Đơn Đấu 1v1</b></span>
         <span>⛩️ <b>Đàn Tế Buff</b></span>
-        <span>🛒 <b>Thương Nhân -40%</b></span>
+        <span>🎁 <b>Quân Nhu Rơi (Farm)</b></span>
         <span>💎 <b>Bảo Rương</b></span>
         <span>❓ <b>Mật Thám SR</b></span>
         <span>⛺ <b>Quân Doanh Hồi</b></span>
@@ -5086,7 +5112,7 @@ const NODE_META = {
   duel:     { icon: '⚔️', name: 'Lôi Đài Đơn Đấu 1v1' },
   treasure: { icon: '💎', name: 'Bảo Rương Chiến Địa' },
   shrine:   { icon: '⛩️', name: 'Đàn Tế Cổ (Chọn Buff)' },
-  merchant: { icon: '🛒', name: 'Thương Nhân (-40%)' },
+  merchant: { icon: '🎁', name: 'Quân Nhu Rơi (Farm)' },
   mystery:  { icon: '❓', name: 'Mật Thám / Quẻ Bói' },
   camp:     { icon: '⛺', name: 'Quân Doanh Hồi Phục' },
   elite:    { icon: '🟥', name: 'Tinh Anh Chiến' },
@@ -5107,14 +5133,6 @@ const SYNERGIES = [
   { id: 'tri_elem', name: '✨ Tam Nguyên Cộng Hưởng', check: (ids) => new Set(ids.map(x => ROSTER_BY_ID[x].elem)).size === 3, desc: '3 Hệ: +18% Công & +20% Nộ', atk: 0.18, hp: 0, rage: 0.20 }
 ];
 
-const SHOP_ITEMS = [
-  { id: 'seal1', icon: '🎟️', name: 'Hổ Phù Chiêu Mộ ×3', desc: 'Thu phục Danh Tướng địch (N dễ bắt, S/SR hiếm xuất hiện Mưa & Đêm).', cost: 450, buy: (s) => { s.seals += 3; } },
-  { id: 'goldseal', icon: '🌟', name: 'Kim Long Hổ Phù ×1', desc: 'Chiêu mộ CHẮC CHẮN 100% thành công mọi Thần Tướng SR/S!', cost: 950, buy: (s) => { s.goldSeals += 1; } },
-  { id: 'dan1', icon: '💎', name: 'Đột Phá Đan ×2', desc: 'Dùng để Biến Hình Tướng: Bậc II mở Skill 3–4, Bậc III mở S5, Bậc IV mở ★ S6!', cost: 750, buy: (s) => { s.dans += 2; } },
-  { id: 'exp_pack', icon: '📜', name: 'Binh Thư Tốc Luyện', desc: 'Tăng lượng lớn EXP (tỉ lệ theo Map đã mở) cho cả 3 Tướng đang ra trận!', cost: 700, buy: (s) => { const gain = getExpPackGain(s); grantTeamExpOnly(gain); } },
-  { id: 'upg_atk', icon: '⚔️', name: 'Rèn Binh Khí Toàn Quân', desc: 'Tăng vĩnh viễn +15% Sát Thương cho cả 3 Tướng ra trận.', cost: 1100, buy: (s) => { s.upgrades.atk += 1; } },
-  { id: 'upg_hp', icon: '🛡️', name: 'Đúc Chiến Giáp Toàn Quân', desc: 'Tăng vĩnh viễn +18% Sinh Lực cho cả 3 Tướng ra trận.', cost: 1100, buy: (s) => { s.upgrades.hp += 1; } }
-];
 
 /* ==================== 3. PERSISTENT SAVE STATE (STARTER = 3 TƯỚNG N, BẬC I!) ==================== */
 const SAVE_KEY = 'tq_30map_tier_srrn_v6';
@@ -5241,13 +5259,6 @@ function getHeroCombatStats(id) {
 }
 
 function expForNextLv(lv) { return Math.round(70 + lv * 38 + Math.pow(lv, 1.32) * 6); }
-function getExpPackGain(s) {
-  const mLv = (MAPS[Math.min(29, s.unlockedMap || 0)]?.lvMin) || 1;
-  return Math.round(650 + mLv * 75);
-}
-function getExpPackCost(s) {
-  return Math.round(700 + (s.unlockedMap || 0) * 140);
-}
 function triggerLevelUpFx(a, prevLv, newLv, dHp, dAtk, dDef) {
   if (!a || newLv <= prevLv) return;
   a.hitFlash = 0.22;
@@ -5450,16 +5461,16 @@ function triggerNodeForStep() {
   }
 
   if (nType === 'merchant') {
-    const pSeal = 240, pDan = 420, pBuff = 320;
+    // Quân Nhu Rơi: đồ chỉ rớt khi farm, không mua bán — nhặt 1 phần tiếp tế miễn phí
     openEventCard({
-      icon: '🛒', title: 'Thương Nhân Hành Cước (Giảm 40%!)',
-      desc: `Đoàn thương buôn lạc vào chiến tuyến ${mp.name}, bán rẻ quân nhu duy nhất chặng này:`,
-      autoPick: S.gold >= pDan ? 1 : (S.gold >= pSeal ? 0 : 2),
+      icon: '🎁', title: 'Quân Nhu Rơi Trên Đường Hành Quân',
+      desc: `Đoàn xe lương bỏ lại quân nhu giữa chiến tuyến ${mp.name}. Nhặt một phần tiếp tế:`,
+      autoPick: S.dans < 2 ? 1 : 0,
       choices: [
-        { label: '🎟️ Gói 3 Hổ Phù Chiêu Mộ (Giảm 40%)', sub: 'Dùng bắt tướng R / S / SR trên đường hành quân', tag: `${pSeal}🪙`, disabled: S.gold < pSeal, run: () => { S.gold -= pSeal; S.seals += 3; setDialogue('🛒 Mua hời +3 Hổ Phù từ Thương Nhân!'); } },
-        { label: '💎 Đột Phá Đan ×2 (Giảm 40%)', sub: 'Biến Hình Tướng mở khóa Skill 3, 4, 5, 6!', tag: `${pDan}🪙`, disabled: S.gold < pDan, run: () => { S.gold -= pDan; S.dans += 2; setDialogue('🛒 Mua hời +2 Đột Phá Đan từ Thương Nhân!'); } },
-        { label: '⚔️ Mài Gươm Cấp Tốc (+20% Công suốt Map)', sub: 'Rèn sắc vũ khí cho cả 3 tướng vượt Trùm Ải 30', tag: `${pBuff}🪙`, disabled: S.gold < pBuff, run: () => { S.gold -= pBuff; B.mapBuffs.atk += 0.20; setDialogue('🛒 Binh khí sáng loáng! +20% Công suốt Map!'); } },
-        { label: '🚶 Không mua, tiếp tục hành quân', sub: 'Giữ lại Bạc và đi tiếp ngay', tag: 'BỎ QUA', run: () => { setDialogue('🛒 Tạm biệt Thương Nhân, tiếp tục hành quân!'); } }
+        { label: '🎟️ Nhặt 3 Hổ Phù Chiêu Mộ', sub: 'Dùng bắt tướng R / S / SR trên đường hành quân', tag: 'RỚT ĐỒ', run: () => { S.seals += 3; setDialogue('🎁 Nhặt được +3 Hổ Phù từ quân nhu rơi!'); } },
+        { label: '💎 Nhặt Đột Phá Đan ×2', sub: 'Biến Hình Tướng mở khóa Skill 3, 4, 5, 6!', tag: 'RỚT ĐỒ', run: () => { S.dans += 2; setDialogue('🎁 Nhặt được +2 Đột Phá Đan từ quân nhu rơi!'); } },
+        { label: '⚔️ Mài Gươm Cấp Tốc (+20% Công suốt Map)', sub: 'Rèn sắc vũ khí cho cả 3 tướng vượt Trùm Ải 30', tag: 'BUFF MAP', run: () => { B.mapBuffs.atk += 0.20; setDialogue('🎁 Binh khí sáng loáng! +20% Công suốt Map!'); } },
+        { label: '🚶 Bỏ qua, tiếp tục hành quân', sub: 'Đi tiếp ngay, không nhặt gì', tag: 'BỎ QUA', run: () => { setDialogue('🎁 Bỏ qua quân nhu, tiếp tục hành quân!'); } }
       ]
     });
     return;
@@ -5625,7 +5636,7 @@ function attemptRecruit(useGoldSeal = false, isAuto = false) {
     S.goldSeals--;
   } else {
     if (S.seals <= 0) {
-      if (!isAuto) setDialogue('❌ Hết Hổ Phù thường! Hãy mua thêm hoặc bấm nút 🌟 Kim Long Phù để bắt chắc chắn 100%.');
+      if (!isAuto) setDialogue('❌ Hết Hổ Phù thường! Farm ải, Bảo Rương và Quân Nhu Rơi để rớt thêm, hoặc bấm nút 🌟 Kim Long Phù để bắt chắc chắn 100%.');
       return;
     }
     S.seals--;
@@ -6736,6 +6747,8 @@ function renderRightEncounters() {
   const allChIds = [...mp.pool.day, ...mp.pool.rain, ...mp.pool.night].map(x => x[0]);
   const disc = allChIds.filter(id => !!S.owned[id]).length;
   document.getElementById('encDiscLbl').textContent = `${disc}/${allChIds.length}`;
+  const navEnc = document.getElementById('navEncBadge');
+  if (navEnc) navEnc.textContent = `${disc}/${allChIds.length}`;
 
   ['day', 'rain', 'night'].forEach(w => {
     document.getElementById(`wn-${w}`).style.display = S.weather === w ? 'inline-block' : 'none';
@@ -6894,35 +6907,6 @@ function renderDexView() {
   dg.querySelectorAll('.bcard').forEach(c => c.addEventListener('click', () => openHeroModal(c.dataset.dhid)));
 }
 
-function renderShopView() {
-  const sg = document.getElementById('shopGrid');
-  sg.innerHTML = SHOP_ITEMS.map(it => {
-    const extra = it.id === 'upg_atk' ? ` (Cấp ${S.upgrades.atk})` : it.id === 'upg_hp' ? ` (Cấp ${S.upgrades.hp})` : '';
-    const cost = it.id === 'upg_atk' ? it.cost + S.upgrades.atk * 450
-      : it.id === 'upg_hp' ? it.cost + S.upgrades.hp * 450
-      : it.id === 'exp_pack' ? getExpPackCost(S) : it.cost;
-    const desc = it.id === 'exp_pack'
-      ? `Tăng ngay <b>+${getExpPackGain(S).toLocaleString('vi-VN')} EXP</b> cho toàn bộ 3 Tướng đang ra trận (tỉ lệ theo Map ${S.unlockedMap + 1})!`
-      : it.desc;
-    return `
-      <div class="shop-card">
-        <div>
-          <h4><span>${it.icon}</span>${it.name}${extra}</h4>
-          <p style="margin-top:5px">${desc}</p>
-        </div>
-        <button class="sbtn gold" data-buy="${it.id}" ${S.gold < cost ? 'disabled' : ''}>Mua • ${cost.toLocaleString('vi-VN')} 🪙</button>
-      </div>`;
-  }).join('');
-  sg.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => {
-    const it = SHOP_ITEMS.find(x => x.id === b.dataset.buy);
-    const cost = it.id === 'upg_atk' ? it.cost + S.upgrades.atk * 450
-      : it.id === 'upg_hp' ? it.cost + S.upgrades.hp * 450
-      : it.id === 'exp_pack' ? getExpPackCost(S) : it.cost;
-    if (S.gold < cost) return;
-    S.gold -= cost; it.buy(S);
-    syncAlliesFromTeam(true); syncTopBar(); renderShopView(); saveGame(false);
-  }));
-}
 
 function renderMapModal() {
   const cg = document.getElementById('chapGrid');
@@ -6957,17 +6941,18 @@ function renderMapModal() {
 
 function switchTab(tab) {
   B.activeTab = tab;
+  document.body.dataset.tab = tab;
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  document.getElementById('view-route').style.display = tab === 'route' ? 'flex' : 'none';
-  document.getElementById('routeBar').style.display = tab === 'route' ? 'flex' : 'none';
-  const sr = document.querySelector('.sidebar-right');
-  if (sr) sr.classList.toggle('mobile-hide', tab !== 'route');
-  ['team', 'dex', 'act', 'shop'].forEach(t => document.getElementById(`view-${t}`).classList.toggle('show', tab === t));
+  // Tab "Tướng Map" (enc): phone hiện danh sách tướng gặp ở Map này thay màn Hành Quân (CSS),
+  // PC vẫn giữ sân đấu + cột tướng gặp bên phải như cũ.
+  const showRoute = tab === 'route' || tab === 'enc';
+  document.getElementById('view-route').style.display = showRoute ? 'flex' : 'none';
+  document.getElementById('routeBar').style.display = showRoute ? 'flex' : 'none';
+  ['team', 'dex', 'act'].forEach(t => document.getElementById(`view-${t}`).classList.toggle('show', tab === t));
   if (tab === 'team') renderTeamView();
   if (tab === 'dex') renderDexView();
-  if (tab === 'shop') renderShopView();
+  if (tab === 'enc') renderRightEncounters();
   if (tab === 'act') updateActivityUI();
-  if (window.innerWidth <= 680) window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 /* ==================== 9. EVENT WIRING & MAIN LOOP ==================== */
