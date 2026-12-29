@@ -730,10 +730,6 @@
       padding: 6px 4px; font-size: 10px; border-radius: 8px;
       min-height: 34px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    #btnAutoUlt { grid-column: span 2; }
-    #btnAutoCap { grid-column: span 2; }
-    #btnRecruit     { grid-column: span 3; min-height: 36px; font-size: 11px; }
-    #btnRecruitGold { grid-column: span 3; min-height: 36px; font-size: 11px; }
 
     /* Dialogue + Speed docked at bottom of stage card */
     .stage-bottom {
@@ -809,7 +805,6 @@
     .workspace, .center-col { gap: 3px; }
     .canvas-top-right { padding: 1px 5px 4px; gap: 3px; }
     .ctbtn { min-height: 27px; padding: 3px; font-size: 9.5px; }
-    #btnRecruit, #btnRecruitGold { min-height: 29px; font-size: 10.5px; }
     .party-overlay { padding: 3px 5px; }
     .pmini { min-height: 38px; padding: 2px 4px; }
     .pmini img { width: 24px; height: 24px; }
@@ -837,7 +832,6 @@
       </div>
       <div class="cur-pill map-cnt" id="btnTopMaps" title="Mở Bản Đồ 30 Chiến Địa">🗺️ <span id="mapClearCnt">0/30 Map</span></div>
       <div class="cur-pill gold" title="Bạc / Ngân lượng">🪙 <span id="goldVal">2,500</span></div>
-      <div class="cur-pill seal" title="Hổ Phù Chiêu Mộ">🎟️ <span id="sealVal">8</span></div>
       <div class="cur-pill pill-dan" title="Đột Phá Đan (Biến Hình mở khóa Skill 3, 4, 5, 6)">💎 <span id="danVal">3</span></div>
     </div>
     <div class="hdr-right">
@@ -896,13 +890,6 @@
 
         <div class="map-buffs-bar" id="mapBuffsBar"></div>
 
-        <div class="canvas-top-right">
-          <button class="ctbtn on" id="btnAutoUlt" title="Tự động tung Chiêu Nộ (Bậc I: S2 • Bậc II: S4 • Bậc III: Tuyệt Kỹ S5 • Bậc IV: Thần Kỹ S6)">⚡ Auto-Skill</button>
-          <button class="ctbtn" id="btnAutoCap" title="Tự động ném Hổ Phù thường bắt tướng chưa có (KHÔNG tự đốt Kim Long Phù)">🎟️ Auto-Bắt</button>
-          <button class="ctbtn rec-btn" id="btnRecruit" disabled>🎟️ Chiêu Mộ</button>
-          <button class="ctbtn gold-rec-btn" id="btnRecruitGold" title="Dùng Kim Long Hổ Phù bắt CHẮC CHẮN 100% tướng địch!" disabled>🌟 Kim Long</button>
-        </div>
-
         <!-- 3 Active General Portrait Mini-Cards -->
         <div class="party-overlay" id="partyOverlay"></div>
 
@@ -923,8 +910,7 @@
         <!-- Bottom Retro White Dialogue Box + Speed Toggle -->
         <div class="stage-bottom">
           <div class="dialogue-box">
-            <div class="dlg-text" id="dlgText">Khởi đầu với 3 Tướng N (Bậc I • Mở Skill 1 &amp; 2)! Biến Hình để mở thêm Skill 3, 4, 5, 6!</div>
-            <button class="dlg-btn" id="btnDlgAction" style="display:none;">🎟️ Chiêu Mộ!</button>
+            <div class="dlg-text" id="dlgText">Khởi đầu với 3 Tướng N! Đánh thường 35% xuất Skill 1, đầy nộ tự tung ULT Skill 2. Thắng trận có tỉ lệ thu phục tướng địch!</div>
           </div>
           <div class="speed-pill">
             <button class="spd-opt active" data-spd="1">×1</button>
@@ -938,7 +924,7 @@
         <div class="sp-head">
           <div>
             <div class="sp-title">⚔️ ĐỘI HÌNH 3 TƯỚNG • BIẾN HÌNH MỞ KHÓA SKILL</div>
-            <div class="sp-sub"><b>Bậc I:</b> Skill 1–2 • <b>Bậc II (Lv20):</b> Mở Skill 3–4 • <b>Bậc III (Lv40):</b> Mở Tuyệt Kỹ S5 (Cinema) • <b>Bậc IV (Lv60):</b> Mở ★ Thần Kỹ S6!</div>
+            <div class="sp-sub">Skill mới nhất là <b>ULT</b> (đầy nộ tự xuất): <b>Bậc I</b> S2 • <b>Bậc II (Lv20)</b> S4 • <b>Bậc III (Lv40)</b> S5 • <b>Bậc IV (Lv60)</b> ★ S6. Skill cũ thành đánh thường, mỗi đòn 35% tự xuất!</div>
           </div>
           <button class="sbtn green" id="btnHealAll">⛺ Máu chỉ hồi ở Lều Trại / tướng heal</button>
         </div>
@@ -979,31 +965,19 @@
         <div class="sp-head">
           <div>
             <div class="sp-title">🔥 HOẠT ĐỘNG &amp; CHIÊU MỘ TIER SR / S / R / N</div>
-            <div class="sp-sub">Khiêu chiến kiếm Bạc, Đột Phá Đan (để Biến Hình mở Skill) và mở Rương Chiêu Mộ săn tướng SR!</div>
+            <div class="sp-sub">Khiêu chiến kiếm Bạc và Đột Phá Đan để Biến Hình mở ULT mới!</div>
           </div>
         </div>
         <div class="act-grid">
           <div class="shop-card">
             <h4>👹 Khiêu Chiến Ma Thần Lữ Bố</h4>
-            <p>Đưa 3 tướng đấu trực diện Boss Siêu Cấp. Thắng thưởng <b>+1,800 Bạc, +3 Hổ Phù &amp; +2 Đột Phá Đan</b> (Hồi 3 phút sau khi thắng).</p>
+            <p>Đưa 3 tướng đấu trực diện Boss Siêu Cấp. Thắng thưởng <b>+1,800 Bạc &amp; +2 Đột Phá Đan</b> (Hồi 3 phút sau khi thắng).</p>
             <button class="sbtn gold" id="btnActLubu">⚔️ Vào Chiến Lữ Bố</button>
           </div>
           <div class="shop-card">
             <h4>💰 Phục Kích Đoàn Lương Hoàng Cân</h4>
             <p>Đánh tan 3 xe lương tinh nhuệ để cày nhanh <b>+1,400 Bạc &amp; EXP theo Map</b> (Hồi 2 phút sau khi thắng).</p>
             <button class="sbtn green" id="btnActGold">🪙 Đánh Đoàn Lương</button>
-          </div>
-          <div class="shop-card">
-            <h4>🎁 Rương Chiêu Mộ Tướng (Gacha Tier + Bảo Hiểm)</h4>
-            <p>Tỉ lệ: <b>N 44% • R 32% • S 17% • SR 7%</b>. Trùng tướng +1 Cấp &amp; hoàn 400 Bạc. Bảo hiểm: <b>10 lượt chắc chắn S+</b>, <b>40 lượt chắc chắn SR</b>!</p>
-            <div class="pity-bar" id="gachaPityBar">
-              <span class="pity-chip">💜 Bảo hiểm S+: <b id="pitySLbl">0/10</b></span>
-              <span class="pity-chip">🌟 Bảo hiểm SR: <b id="pitySRLbl">0/40</b></span>
-            </div>
-            <div class="gacha-btns">
-              <button class="sbtn" id="btnActGacha">🎁 Rút ×1 (1,200🪙)</button>
-              <button class="sbtn gold" id="btnActGacha10">🌟 Rút ×10 (10,800🪙)</button>
-            </div>
           </div>
         </div>
       </section>
@@ -1013,7 +987,7 @@
     <!-- RIGHT SIDEBAR (Encounter Pool by Tier & Weather) -->
     <aside class="sidebar-right">
       <div class="enc-hdr">
-        <div class="enc-title">👥 Tướng gặp ở Map này <span class="enc-help" title="Ngày gặp N & R • Mưa gặp R & S • Đêm gặp S & SR! Đánh yếu rồi ném Hổ Phù để Chiêu Mộ!">?</span></div>
+        <div class="enc-title">👥 Tướng gặp ở Map này <span class="enc-help" title="Ngày gặp N & R • Mưa gặp R & S • Đêm gặp S & SR! Thắng trận có tỉ lệ thu phục tướng địch: N 35% • R 25% • S 15% • SR 8% (tinh anh ×1,6, Boss ×2,2)">?</span></div>
         <div class="enc-meta"><span id="encRouteLbl">Map 1</span> • <span id="encDiscLbl">0/10</span></div>
       </div>
 
@@ -1092,32 +1066,13 @@
     </div>
     <div id="cheatBox" style="display:none;flex-direction:column;gap:9px">
       <button class="sbtn green" id="btnUnlockAllChaps">🔓 Mở Khóa Toàn Bộ 30 Bản Đồ Ngay</button>
-      <button class="sbtn gold" id="btnGiftPack">🎁 Nhận Gói Test (+20,000 Bạc, +20 Hổ Phù, +15 Đột Phá Đan)</button>
+      <button class="sbtn gold" id="btnGiftPack">🎁 Nhận Gói Test (+20,000 Bạc, +15 Đột Phá Đan)</button>
       <button class="sbtn" id="btnJumpBoss">👑 Nhảy Tới Ải 30 (Trùm Bản Đồ Hiện Tại)</button>
       <button class="sbtn" id="btnUnlockAll80">🌟 Mở Khóa Thử Toàn Bộ 112 Tướng (Bậc I — Tự Biến Hình Test)</button>
     </div>
     <button class="sbtn" id="btnResetSave" style="border-color:#ef4444;color:#fca5a5;">🗑️ Xóa Dữ Liệu Lưu &amp; Chơi Lại (3 Tướng N Bậc I)</button>
   </div>
 </div>
-<!-- GACHA REVEAL MODAL -->
-<div class="modal-ovl hidden" id="gachaModal">
-  <div class="modal-box" style="max-width:680px">
-    <div class="sp-head">
-      <div>
-        <div class="sp-title" id="gachaModalTitle">🎁 KẾT QUẢ CHIÊU MỘ DANH TƯỚNG</div>
-        <div class="sp-sub" id="gachaModalSub">Bảo hiểm S+ &amp; SR tự động tích lũy mỗi lần rút!</div>
-      </div>
-      <button class="sbtn" id="btnCloseGacha">Đóng</button>
-    </div>
-    <div class="gacha-grid" id="gachaGrid"></div>
-    <div class="gacha-btns" style="margin-top:8px">
-      <button class="sbtn" id="btnGachaAgain1">🎁 Rút Tiếp ×1 (1,200🪙)</button>
-      <button class="sbtn gold" id="btnGachaAgain10">🌟 Rút Tiếp ×10 (10,800🪙)</button>
-    </div>
-  </div>
-</div>
-
-
 <script id="tamquoc-vfx-v6-engine">
 /**
  * TAM QUỐC CINEMA REALISM VFX ENGINE v6.0 (AAA SKILL 5 & SKILL 6 UPGRADE)
@@ -5300,6 +5255,18 @@ const EVO_UNLOCK_TEXT = [
 // (vẫn tốn Đột Phá Đan như cũ; tướng đã biến hình từ trước giữ nguyên bậc)
 const EVO_REQ_LV = [20, 40, 60];
 function stageForLv(lv) { return lv >= 60 ? 3 : lv >= 40 ? 2 : lv >= 20 ? 1 : 0; }
+// Skill mới nhất của bậc hiện tại là ULT (đầy nộ tự xuất):
+// Bậc I: S2 • Bậc II: S4 • Bậc III: S5 • Bậc IV: S6.
+// Skill cũ hơn thành đòn đánh thường: mỗi đòn thường có 35% tự xuất 1 skill cũ.
+const ULT_SLOT = [1, 3, 4, 5];
+const PROC_RATE = 0.35;
+function oldSkillSlots(stage) {
+  const ult = ULT_SLOT[stage];
+  const unlocked = unlockedSkillCount(stage);
+  const slots = [];
+  for (let i = 0; i < unlocked; i++) if (i !== ult) slots.push(i);
+  return slots;
+}
 
 const ROLE_CFG = {
   tank:       { icon: '🛡️', label: 'Đỡ Đòn',  hp: 345, atk: 34, def: 15, spd: 1.05 },
@@ -5466,7 +5433,6 @@ const B = {
   slashFx: [],
   skillFx: [], // Dedicated Skill 1, 2, 3, 4 visual effects
   levelUpFx: [], // Juicy Level-Up ring + elastic text + bouncing Lv + floating stats
-  captureAnim: null,
   rainDrops: Array.from({ length: 55 }, () => ({ x: Math.random() * 720, y: Math.random() * 396, s: 240 + Math.random() * 140 })),
   stars: Array.from({ length: 42 }, (_, i) => ({ x: (i * 173) % 720, y: (i * 53) % 155, r: (i % 3 === 0 ? 2 : 1.2) }))
 };
@@ -5597,9 +5563,8 @@ function syncEvoBadge() {
   }
 }
 
-function setDialogue(msg, showRecruitBtn = false) {
+function setDialogue(msg) {
   document.getElementById('dlgText').textContent = msg;
-  document.getElementById('btnDlgAction').style.display = showRecruitBtn ? 'inline-block' : 'none';
 }
 
 function pickWeightedHero(poolArr) {
@@ -5662,7 +5627,7 @@ function chooseEventOption(idx) {
 function triggerNodeForStep() {
   const mp = MAPS[S.mapIdx];
   let nType = nodeTypeAt(mp, S.stepIdx);
-  B.enemies = []; B.projectiles = []; B.captureAnim = null; B.specialMode = null;
+  B.enemies = []; B.projectiles = []; B.specialMode = null;
   B.curEncounterType = nType;
 
   if (nType === 'camp') {
@@ -5741,7 +5706,6 @@ function spawnBattleUnits(nType, forcedHeroId) {
   );
   B.state = 'fighting';
   renderPartyOverlay();
-  updateRecruitBtn();
 }
 
 function startSpecialBattle(mode) {
@@ -5795,66 +5759,31 @@ function startSpecialBattle(mode) {
     setDialogue('💰 HOẠT ĐỘNG: Đoàn Lương Hoàng Cân! Hạ gục nhận +1,400 Bạc & EXP lớn!');
   }
   B.state = 'fighting';
-  updateRecruitBtn();
 }
 
-function attemptRecruit(useGoldSeal = false, isAuto = false) {
-  if (B.state !== 'fighting') return;
-  if (B.specialMode) {
-    if (!isAuto) setDialogue('🚫 Trong Hoạt Động Lữ Bố / Đoàn Lương không chiêu mộ được! Tướng ở đây chỉ để đánh lấy thưởng.');
-    return;
-  }
-  const alive = B.enemies.filter(e => e.hp > 0 && !e.captured);
-  if (!alive.length) return;
-  // Prioritize highest-tier unowned general!
-  const unownedList = alive.filter(e => !S.owned[e.id]).sort((a, b) => TIER_CFG[b.def.tier].rank - TIER_CFG[a.def.tier].rank);
-  const tgt = unownedList[0] || alive.sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
-  if (!tgt) return;
-
-  const isGold = !!useGoldSeal && !isAuto;
-  if (isGold) {
-    if (S.goldSeals <= 0) { setDialogue('❌ Hết Kim Long Hổ Phù!'); return; }
-    S.goldSeals--;
-  } else {
-    if (S.seals <= 0) {
-      if (!isAuto) setDialogue('❌ Hết Hổ Phù thường! Farm ải, Bảo Rương và Quân Nhu Rơi để rớt thêm, hoặc bấm nút 🌟 Kim Long Phù để bắt chắc chắn 100%.');
-      return;
-    }
-    S.seals--;
-  }
-
-  const tc = TIER_CFG[tgt.def.tier];
-  const missingPct = 1 - (tgt.hp / tgt.maxHp);
-  const duelBonus = B.curEncounterType === 'duel' ? 0.18 : 0;
-  const chance = isGold ? 1.0 : Math.min(0.95, tc.capBase + missingPct * 0.45 + duelBonus);
-  const ok = Math.random() <= chance;
-
-  B.captureAnim = { x: 240, y: 280, tx: tgt.x, ty: tgt.y - 24, t: 0, dur: 0.55, ok, target: tgt, isGold };
-  if (V6 && S.soundOn) V6.audio.play('cutin', isGold);
-  syncTopBar(); updateRecruitBtn();
+// Thu phục theo tỉ lệ khi thắng trận — không ném banh, không Hổ Phù/Kim Long.
+// Tỉ lệ gốc theo tier; thắng tinh anh ×1,6, thắng Boss ×2,2 (trần 80%).
+const CAP_RATE = { N: 0.35, R: 0.25, S: 0.15, SR: 0.08 };
+function captureChance(e, nt) {
+  return Math.min(0.80, CAP_RATE[e.def.tier] * (nt === 'boss' ? 2.2 : nt === 'elite' ? 1.6 : 1));
 }
-
-function finalizeCapture(anim) {
-  const tgt = anim.target;
-  if (anim.ok) {
-    tgt.hp = 0; tgt.captured = true;
-    const isNew = !S.owned[tgt.id];
-    if (isNew) {
-      // Newly recruited heroes start at Bậc I (stage: 0, only Skill 1 & 2) so the player can Biến Hình them!
-      S.owned[tgt.id] = { lv: Math.max(1, tgt.lv), exp: 0, stage: 0 };
-      setDialogue(`🎉 CHIÊU MỘ THÀNH CÔNG! [${tgt.def.tier}] ${tgt.def.name} (Lv.${tgt.lv} • Bậc I) đã vào Doanh Trại!`);
+function rollCaptures(nt) {
+  const msgs = [];
+  for (const e of B.enemies) {
+    if (Math.random() >= captureChance(e, nt)) continue;
+    if (!S.owned[e.id]) {
+      S.owned[e.id] = { lv: Math.max(1, e.lv), exp: 0, stage: 0 };
+      msgs.push(`🎉 THU PHỤC [${e.def.tier}] ${e.def.name} (Lv.${e.lv}) vào Doanh Trại!`);
+      B.popups.push({ x: e.x, y: e.y - 54, text: `🎉 [${e.def.tier}] THU PHỤC!`, col: TIER_CFG[e.def.tier].color, big: true, t: 0, dur: 1.25 });
     } else {
-      S.owned[tgt.id].lv = Math.min(199, S.owned[tgt.id].lv + 1); S.gold += 280;
-      setDialogue(`✨ Chiêu mộ trùng [${tgt.def.tier}] ${tgt.def.name}! +1 Cấp (Lv.${S.owned[tgt.id].lv}) & +280 Bạc!`);
-      syncAlliesFromTeam(true); // chỉ số đội đang đánh cập nhật ngay
+      S.owned[e.id].lv = Math.min(199, S.owned[e.id].lv + 1); S.gold += 280;
+      msgs.push(`✨ Thu phục trùng [${e.def.tier}] ${e.def.name}: +1 Cấp (Lv.${S.owned[e.id].lv}) & +280 Bạc!`);
+      B.popups.push({ x: e.x, y: e.y - 54, text: '✨ +1 CẤP!', col: TIER_CFG[e.def.tier].color, big: true, t: 0, dur: 1.25 });
     }
-    B.popups.push({ x: tgt.x, y: tgt.y - 54, text: isNew ? `🎉 [${tgt.def.tier}] THU PHỤC!` : '✨ +1 CẤP!', col: TIER_CFG[tgt.def.tier].color, big: true, t: 0, dur: 1.25 });
-    spawnSparks(tgt.x, tgt.y - 24, ['#facc15', '#38bdf8', '#ffffff'], 24);
-    renderRightEncounters(); syncTopBar(); saveGame(false);
-  } else {
-    setDialogue(`💨 [${tgt.def.tier}] ${tgt.def.name} phá vỡ Hổ Phù! Đánh yếu máu thêm (hoặc dùng Kim Long Phù) để bắt!`);
-    B.popups.push({ x: tgt.x, y: tgt.y - 52, text: 'THOÁT!', col: '#f87171', big: false, t: 0, dur: 0.9 });
+    spawnSparks(e.x, e.y - 24, ['#facc15', '#38bdf8', '#ffffff'], 24);
   }
+  if (msgs.length) { syncAlliesFromTeam(true); renderRightEncounters(); }
+  return msgs;
 }
 
 /* ==================== 6. SKILL 1–6 CASTING TIED STRICTLY TO BIẾN HÌNH STAGE ==================== */
@@ -5866,7 +5795,7 @@ function castTacticalSkill(a, slotIdx) {
   a.animRow = 2; a.frame = 0; a.atkTimer = 0.65;
   a.lungeX = slotIdx % 2 === 0 ? 22 : 12;
 
-  const mults = [1.45, 1.75, 2.05, 2.45]; // S1, S2, S3, S4 scaling
+  const mults = [1.45, 1.75, 2.05, 2.45, 3.0]; // S1..S5 khi thành đòn đánh thường
   const dmgRaw = a.atk * mults[slotIdx];
   const isAoe = slotIdx >= 2; // S3 & S4 (unlocked at Bậc II) hit ALL enemies!
 
@@ -5881,13 +5810,12 @@ function castTacticalSkill(a, slotIdx) {
     if (HEALER_IDS.has(a.id)) {
       healTeamByHealer(a, 0.10);
     } else {
-      a.rage = Math.min(100, a.rage + 18 * a.rageMul);
-      B.popups.push({ x: a.x, y: a.y - 60, text: '+18 Nộ', col: '#facc15', big: false, t: 0, dur: 0.8 });
+      a.rage = Math.min(100, a.rage + 8 * a.rageMul);
     }
   }
 
   B.skillFx.push({
-    kind: ['slash', 'aura', 'pillars', 'cross'][slotIdx],
+    kind: ['slash', 'aura', 'pillars', 'cross', 'aura'][slotIdx],
     sx: a.x, sy: a.y, tx: tgt.x, ty: tgt.y,
     c1: a.def.c1, c2: a.def.c2, t: 0, dur: 0.55
   });
@@ -5985,12 +5913,12 @@ function spawnSparks(x, y, cols, n = 10) {
 function onVictoryEncounter() {
   const mp = MAPS[S.mapIdx];
   if (B.specialMode === 'lubu') {
-    S.seals += 3; S.dans += 2;
+    S.dans += 2;
     S.actCd.lubu = Date.now() + ACT_CD_MS.lubu;
     const lubuExp = Math.round(280 + mp.id * 65);
     grantRewards(1800, lubuExp);
     saveGame(false);
-    setDialogue(`🏆 ĐẠI THẮNG MA THẦN LỮ BỐ! +1,800 Bạc, +3 Hổ Phù, +2 Đột Phá Đan & +${lubuExp.toLocaleString('vi-VN')} EXP!`);
+    setDialogue(`🏆 ĐẠI THẮNG MA THẦN LỮ BỐ! +1,800 Bạc, +2 Đột Phá Đan & +${lubuExp.toLocaleString('vi-VN')} EXP!`);
     B.specialMode = null; B.state = 'pause'; B.pauseTimer = 1.8; return;
   }
   if (B.specialMode === 'gold') {
@@ -6012,17 +5940,16 @@ function onVictoryEncounter() {
   let extraMsg = '';
   let unlockedNext = false;
   if (nt === 'boss') {
-    S.seals += 2; S.dans += 1;
+    S.dans += 2;
     S.clearedMaps[mp.id] = true;
     if (S.mapIdx >= S.unlockedMap && S.unlockedMap < MAPS.length - 1) {
       S.unlockedMap = S.mapIdx + 1;
       unlockedNext = true;
       extraMsg = ` 🔓 MỞ KHÓA MAP ${S.unlockedMap + 1}: ${MAPS[S.unlockedMap].name}!`;
     }
-    extraMsg += ' (+2 🎟️, +1 💎)';
+    extraMsg += ' (+2 💎 Đột Phá Đan)';
     resetMapBuffs();
   } else if (nt === 'elite') {
-    S.seals += 1; extraMsg = ' (+1 🎟️)';
     if (Math.random() < 0.35) { S.dans += 1; extraMsg += ' (+1 💎 Đột Phá Đan)'; }
     // Thắng tinh anh nhận 1 buff ngẫu nhiên suốt map (thay buff từ ô sự kiện cũ)
     const buffs = [
@@ -6032,12 +5959,12 @@ function onVictoryEncounter() {
     ];
     extraMsg += ` (🔥 Buff Map: ${buffs[Math.floor(Math.random() * buffs.length)]()})`;
   } else {
-    if (Math.random() < 0.30) { S.seals += 1; extraMsg = ' (+1 🎟️)'; }
     if (Math.random() < 0.12) { S.dans += 1; extraMsg += ' (+1 💎 Đột Phá Đan)'; }
   }
 
+  const capMsgs = rollCaptures(nt);
   grantRewards(goldGain, expGain);
-  setDialogue(`🏆 Qua Ải ${S.stepIdx + 1}/30! +${goldGain.toLocaleString('vi-VN')} Bạc, +${expGain.toLocaleString('vi-VN')} EXP${extraMsg}`);
+  setDialogue(`🏆 Qua Ải ${S.stepIdx + 1}/30! +${goldGain.toLocaleString('vi-VN')} Bạc, +${expGain.toLocaleString('vi-VN')} EXP${extraMsg}${capMsgs.length ? ' ' + capMsgs.join(' ') : ''}`);
 
   if (nt === 'boss') {
     const hasNext = S.mapIdx < MAPS.length - 1;
@@ -6153,14 +6080,6 @@ function updateBattle(rawDt) {
     if (B.levelUpFx[i].t >= B.levelUpFx[i].dur) B.levelUpFx.splice(i, 1);
   }
 
-  if (B.captureAnim) {
-    B.captureAnim.t += rawDt;
-    if (B.captureAnim.t >= B.captureAnim.dur) {
-      const done = B.captureAnim; B.captureAnim = null;
-      finalizeCapture(done);
-    }
-  }
-
   const advanceAnim = (u, dtStep) => {
     u.frameTimer += dtStep;
     const fps = u.def.fmt === '16f' ? (u.animRow === 2 ? 10 : 6) : (u.animRow === 2 ? 16 : 11);
@@ -6215,36 +6134,26 @@ function updateBattle(rawDt) {
     renderChapterCard(); renderRouteBar(); renderPartyOverlay(); saveGame(false); return;
   }
 
-  if (!aliveEnemies.length && !B.captureAnim) { onVictoryEncounter(); return; }
-
-  if (S.autoCap && !B.specialMode && !B.captureAnim && S.seals > 0) {
-    const unownedLow = aliveEnemies.find(e => !S.owned[e.id] && (e.hp / e.maxHp) <= 0.48);
-    if (unownedLow) attemptRecruit(false, true);
-  }
+  if (!aliveEnemies.length) { onVictoryEncounter(); return; }
 
   for (const a of activeAllies) {
     if (a.atkTimer > 0) { a.atkTimer -= dt; a.animRow = 2; } else a.animRow = 0;
     advanceAnim(a, dt);
-    a.rage = Math.min(100, a.rage + 7.5 * dt * a.rageMul);
+    a.rage = Math.min(100, a.rage + 5 * dt * a.rageMul);
 
-    if (S.autoUlt && a.rage >= 100 && aliveEnemies.length) { castAllyRageSkill(a); continue; }
-
-    // Tactical Skill rotation strictly restricted to UNLOCKED skills (Bậc I: S1-2, Bậc II+: S1-4)!
-    a.skillCd -= dt;
-    if (a.skillCd <= 0 && aliveEnemies.length) {
-      const maxBasicSlot = a.u.stage >= 1 ? 4 : 2; // Stage 0 -> only S1(0), S2(1). Stage >= 1 -> S1(0)..S4(3)!
-      const chosenSlot = a.skillCycle % maxBasicSlot;
-      a.skillCycle++;
-      a.skillCd = 3.8;
-      a.rage = Math.min(100, a.rage + 16 * a.rageMul);
-      castTacticalSkill(a, chosenSlot);
-      continue;
-    }
+    // ULT = skill mới nhất của bậc hiện tại, đầy nộ tự xuất (không cần bấm)
+    if (a.rage >= 100 && aliveEnemies.length) { castAllyRageSkill(a); continue; }
 
     a.atkCd -= dt * a.spd;
     if (a.atkCd <= 0 && aliveEnemies.length) {
       a.atkCd = 1.28; a.animRow = 2; a.frame = 0; a.atkTimer = 0.52;
-      a.rage = Math.min(100, a.rage + 12 * a.rageMul);
+      a.rage = Math.min(100, a.rage + 10 * a.rageMul);
+      // Đánh thường: 35% tự xuất 1 skill cũ (skill đã mất vai ULT sau tiến hóa)
+      const oldSlots = oldSkillSlots(a.u.stage);
+      if (oldSlots.length && Math.random() < PROC_RATE) {
+        castTacticalSkill(a, oldSlots[Math.floor(Math.random() * oldSlots.length)]);
+        continue;
+      }
       const tgt = aliveEnemies[Math.floor(Math.random() * aliveEnemies.length)];
       if (a.def.role === 'strategist') {
         B.projectiles.push({ side: 'a', src: a, tgt, x: a.x + 26, y: a.y - 24, spd: 460, dmg: a.atk, col: a.def.c1 });
@@ -6258,21 +6167,21 @@ function updateBattle(rawDt) {
     if (e.atkTimer > 0) { e.atkTimer -= dt; e.animRow = 2; } else e.animRow = 0;
     advanceAnim(e, dt);
 
-    // Quái cũng tung skill theo nhịp riêng: tinh anh/boss đánh lan cả đội,
-    // quái thường dồn 1 tướng — trận có qua lại thay vì chỉ đánh thường
+    // ULT của quái = skill mới nhất theo bậc cấp, tự xuất theo nhịp:
+    // tinh anh/boss đánh lan cả đội, quái thường dồn 1 tướng
     e.skillCd = (e.skillCd === undefined ? 6 : e.skillCd) - dt;
     if (e.skillCd <= 0 && activeAllies.length) {
-      e.skillCd = e.isBoss ? 6.5 : 8.5;
+      e.skillCd = e.isBoss ? 8 : 10;
       e.animRow = 2; e.frame = 0; e.atkTimer = 0.7; e.lungeX = -20;
-      const sk = e.def.skills[e.skillCycle % 2]; e.skillCycle++;
-      B.popups.push({ x: e.x, y: e.y - 74, text: `${e.isBoss ? '🟥' : '⚔️'} ${sk.name}`, col: '#fca5a5', big: !!e.isBoss, t: 0, dur: 1.0 });
+      const sk = e.def.skills[ULT_SLOT[stageForLv(e.lv)]];
+      B.popups.push({ x: e.x, y: e.y - 74, text: `⚡ ${sk.name}`, col: '#fca5a5', big: !!e.isBoss, t: 0, dur: 1.0 });
       B.skillFx.push({ kind: e.isBoss ? 'cross' : 'slash', sx: e.x, sy: e.y, tx: activeAllies[0].x, ty: activeAllies[0].y, c1: e.def.c1, c2: e.def.c2, t: 0, dur: 0.55 });
       if (e.isBoss) {
-        for (const a of activeAllies) hitUnit(e, a, e.atk * 1.25, e.def.c1, false);
+        for (const a of activeAllies) hitUnit(e, a, e.atk * 1.5, e.def.c1, false);
       } else {
         const tank = activeAllies.find(x => x.def.role === 'tank');
         const tgt = (tank && Math.random() < 0.5) ? tank : activeAllies[Math.floor(Math.random() * activeAllies.length)];
-        hitUnit(e, tgt, e.atk * 1.45, e.def.c1, false);
+        hitUnit(e, tgt, e.atk * 1.8, e.def.c1, false);
       }
       continue;
     }
@@ -6282,7 +6191,17 @@ function updateBattle(rawDt) {
       e.atkCd = e.isBoss ? 1.65 : 2.0; e.animRow = 2; e.frame = 0; e.atkTimer = 0.55;
       const tank = activeAllies.find(x => x.def.role === 'tank');
       const tgt = (tank && Math.random() < 0.55) ? tank : activeAllies[Math.floor(Math.random() * activeAllies.length)];
-      if (e.def.role === 'strategist') {
+      // Đánh thường của quái: 25% tự xuất 1 skill cũ
+      const eOld = oldSkillSlots(stageForLv(e.lv));
+      if (eOld.length && Math.random() < 0.25) {
+        const slot = eOld[Math.floor(Math.random() * eOld.length)];
+        const sk = e.def.skills[slot];
+        e.lungeX = -20;
+        B.popups.push({ x: e.x, y: e.y - 74, text: `S${slot + 1}: ${sk.name}`, col: '#fca5a5', big: false, t: 0, dur: 0.9 });
+        B.skillFx.push({ kind: 'slash', sx: e.x, sy: e.y, tx: tgt.x, ty: tgt.y, c1: e.def.c1, c2: e.def.c2, t: 0, dur: 0.5 });
+        if (slot >= 2) { for (const a of activeAllies) hitUnit(e, a, e.atk * 1.1, e.def.c1, false); }
+        else hitUnit(e, tgt, e.atk * 1.5, e.def.c1, false);
+      } else if (e.def.role === 'strategist') {
         B.projectiles.push({ side: 'e', src: e, tgt, x: e.x - 24, y: e.y - 24, spd: 380, dmg: e.atk, col: e.def.c1 });
       } else {
         e.lungeX = -26; hitUnit(e, tgt, e.atk, e.def.c1, false);
@@ -6674,15 +6593,6 @@ function renderCanvas() {
   }
   ctx.restore();
 
-  if (B.captureAnim) {
-    const c = B.captureAnim, p = Math.min(1, c.t / c.dur);
-    const cx = c.x + (c.tx - c.x) * p, cy = c.y + (c.ty - c.y) * p - Math.sin(p * Math.PI) * 90;
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(p * 12);
-    ctx.fillStyle = c.isGold ? '#facc15' : '#f43f5e'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(-10, -7, 20, 14, 4); ctx.fill(); ctx.stroke();
-    ctx.restore();
-  }
-
   if (V6) V6.drawOver(ctx, w, h);
   if (V55) V55.drawOver(ctx, w, h);
 
@@ -6802,7 +6712,7 @@ function openHeroModal(id) {
   document.getElementById('hmTitle').innerHTML = `<span class="tbadge ${h.tier}">${h.tier}</span> ${h.name}`;
   document.getElementById('hmSub').textContent = `${FACTION_LBL[h.faction]} • ${ROLE_CFG[h.role].icon} ${ROLE_CFG[h.role].label} • Hệ số Tier ×${tc.statMul.toFixed(2)} • ${u ? `Bậc ${ROMAN[u.stage]} (Mở ${unlCnt}/6 Skill)` : 'Chưa chiêu mộ'}`;
 
-  const reqLabels = ['Bậc I (Mặc định)', 'Bậc I (Mặc định)', 'Biến Hình Bậc II (Lv20)', 'Biến Hình Bậc II (Lv20)', 'Biến Hình Bậc III (Lv40, Cinema)', 'Biến Hình Bậc IV (Lv60, ★ Thần Hóa)'];
+  const reqLabels = ['Đánh thường • 35% tự xuất', '★ ULT Bậc I (lên Bậc II thành đánh thường)', 'Mở Bậc II (Lv20) • đánh thường 35%', '★ ULT Bậc II (lên Bậc III thành đánh thường)', '★ ULT Bậc III (Lv40, lên Bậc IV thành đánh thường)', '★ ULT Bậc IV (Lv60, Thần Hóa)'];
   document.getElementById('hmSkills').innerHTML = h.skills.map((sk, idx) => {
     const reqS = requiredStageForSkill(idx);
     const isUnl = u ? (u.stage >= reqS) : false;
@@ -6833,7 +6743,6 @@ function syncTopBar() {
   document.getElementById('navDexBadge').textContent = ownedN;
   document.getElementById('mapClearCnt').textContent = `${Object.keys(S.clearedMaps).length}/30 Map`;
   document.getElementById('goldVal').textContent = S.gold.toLocaleString('vi-VN');
-  document.getElementById('sealVal').textContent = S.goldSeals > 0 ? `${S.seals} (+${S.goldSeals}★)` : `${S.seals}`;
   document.getElementById('danVal').textContent = S.dans;
   syncEvoBadge();
 }
@@ -6899,8 +6808,7 @@ function renderPartyOverlay() {
   }).join('');
   el.querySelectorAll('.pmini').forEach(card => card.addEventListener('click', () => {
     const a = B.allies[Number(card.dataset.pidx)];
-    if (a && !a.dead && a.rage >= 100) castAllyRageSkill(a);
-    else if (a) openHeroModal(a.id);
+    if (a) openHeroModal(a.id);
   }));
 }
 
@@ -6923,19 +6831,6 @@ function updatePartyBarsFast() {
   });
 }
 
-function updateRecruitBtn() {
-  const btn = document.getElementById('btnRecruit');
-  const btnG = document.getElementById('btnRecruitGold');
-  const hasAlive = B.state === 'fighting' && !B.specialMode && B.enemies.some(e => e.hp > 0 && !e.captured);
-  btn.disabled = !hasAlive || S.seals <= 0;
-  const unowned = B.enemies.find(e => e.hp > 0 && !e.captured && !S.owned[e.id]);
-  btn.textContent = unowned ? `🎟️ Bắt [${unowned.def.tier}] ${unowned.def.name}` : '🎟️ Chiêu Mộ';
-  if (btnG) {
-    btnG.disabled = !hasAlive || S.goldSeals <= 0;
-    btnG.textContent = S.goldSeals > 0 ? `🌟 Kim Long (${S.goldSeals})` : '🌟 Kim Long';
-  }
-}
-
 function updateActivityUI() {
   const now = Date.now();
   const fmtCd = (ms) => {
@@ -6954,10 +6849,6 @@ function updateActivityUI() {
     bG.disabled = rem > 0;
     bG.textContent = rem > 0 ? `⏳ Hồi Đoàn Lương (${fmtCd(rem)})` : '🪙 Đánh Đoàn Lương';
   }
-  const pS = document.getElementById('pitySLbl');
-  const pSR = document.getElementById('pitySRLbl');
-  if (pS) pS.textContent = `${S.gacha.pityS}/10`;
-  if (pSR) pSR.textContent = `${S.gacha.pitySR}/40`;
 }
 
 function updateClockUI() {
@@ -7227,15 +7118,6 @@ const cycleWeather = () => {
 document.getElementById('btnWeather').addEventListener('click', cycleWeather);
 document.getElementById('btnCycleWeather').addEventListener('click', cycleWeather);
 
-document.getElementById('btnAutoUlt').addEventListener('click', (e) => {
-  S.autoUlt = !S.autoUlt; e.target.classList.toggle('on', S.autoUlt);
-});
-document.getElementById('btnAutoCap').addEventListener('click', (e) => {
-  S.autoCap = !S.autoCap; e.target.classList.toggle('on', S.autoCap);
-});
-document.getElementById('btnRecruit').addEventListener('click', () => attemptRecruit(false, false));
-document.getElementById('btnRecruitGold').addEventListener('click', () => attemptRecruit(true, false));
-document.getElementById('btnDlgAction').addEventListener('click', () => attemptRecruit(false, false));
 
 document.getElementById('btnSound').addEventListener('click', (e) => {
   S.soundOn = !S.soundOn;
@@ -7255,9 +7137,9 @@ document.getElementById('btnUnlockAllChaps').addEventListener('click', () => {
   saveGame(false);
 });
 document.getElementById('btnGiftPack').addEventListener('click', () => {
-  S.gold += 20000; S.seals += 20; S.goldSeals += 3; S.dans += 15;
+  S.gold += 20000; S.dans += 15;
   document.getElementById('setModal').classList.add('hidden');
-  syncTopBar(); setDialogue('🎁 Nhận Gói Test (+20,000 Bạc, +20 Hổ Phù, +3 Kim Long Phù, +15 Đột Phá Đan)!');
+  syncTopBar(); setDialogue('🎁 Nhận Gói Test (+20,000 Bạc, +15 Đột Phá Đan)!');
   saveGame(false);
 });
 document.getElementById('btnJumpBoss').addEventListener('click', () => {
@@ -7299,70 +7181,6 @@ document.getElementById('btnHealAll').addEventListener('click', () => {
 
 document.getElementById('btnActLubu').addEventListener('click', () => startSpecialBattle('lubu'));
 document.getElementById('btnActGold').addEventListener('click', () => startSpecialBattle('gold'));
-function rollGacha(count) {
-  const totalCost = count === 10 ? 10800 : 1200 * count;
-  if (S.gold < totalCost) {
-    setDialogue(`❌ Cần ${totalCost.toLocaleString('vi-VN')} Bạc để rút ×${count}!`);
-    return;
-  }
-  S.gold -= totalCost;
-  const results = [];
-  let refund = 0;
-  for (let i = 0; i < count; i++) {
-    S.gacha.total++;
-    S.gacha.pityS++;
-    S.gacha.pitySR++;
-    let tierRoll;
-    if (S.gacha.pitySR >= 40) {
-      tierRoll = 'SR';
-    } else if (S.gacha.pityS >= 10) {
-      tierRoll = Math.random() < 0.25 ? 'SR' : 'S';
-    } else {
-      const r = Math.random();
-      tierRoll = r < 0.07 ? 'SR' : r < 0.24 ? 'S' : r < 0.56 ? 'R' : 'N';
-    }
-    if (tierRoll === 'SR') { S.gacha.pitySR = 0; S.gacha.pityS = 0; }
-    else if (tierRoll === 'S') { S.gacha.pityS = 0; }
-
-    const pool = ROSTER.filter(h => h.tier === tierRoll);
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    const isNew = !S.owned[pick.id];
-    if (isNew) {
-      S.owned[pick.id] = { lv: Math.max(5, MAPS[S.mapIdx].lvMin), exp: 0, stage: 0 };
-    } else {
-      S.owned[pick.id].lv = Math.min(199, S.owned[pick.id].lv + 1);
-      S.gold += 400;
-      refund += 400;
-    }
-    results.push({ pick, isNew, lvNow: S.owned[pick.id].lv });
-  }
-  syncAlliesFromTeam(true); // tướng trùng lên cấp thì chỉ số cập nhật ngay
-  if (V6 && S.soundOn) V6.audio.play('cutin', results.some(x => x.pick.tier === 'SR' || x.pick.tier === 'S'));
-  syncTopBar(); renderRightEncounters(); updateActivityUI(); saveGame(false);
-
-  const grid = document.getElementById('gachaGrid');
-  document.getElementById('gachaModalTitle').textContent = `🎁 KẾT QUẢ CHIÊU MỘ ×${count}`;
-  document.getElementById('gachaModalSub').textContent =
-    `Bảo hiểm S+: ${S.gacha.pityS}/10 • Bảo hiểm SR: ${S.gacha.pitySR}/40` + (refund > 0 ? ` • Hoàn trùng +${refund.toLocaleString('vi-VN')} Bạc` : '');
-  grid.innerHTML = results.map((res, idx) => `
-    <div class="gcard tier-${res.pick.tier}" style="animation-delay:${idx * 55}ms" data-ghid="${res.pick.id}">
-      <span class="${res.isNew ? 'gcard-new' : 'gcard-dup'}">${res.isNew ? 'MỚI!' : '+1 CẤP'}</span>
-      ${stageAvaImgHtml(res.pick.id, S.owned[res.pick.id].stage, res.pick.name)}
-      <div class="gcard-name"><span class="tbadge ${res.pick.tier}">${res.pick.tier}</span> ${res.pick.name}</div>
-      <div class="gcard-sub">${FACTION_LBL[res.pick.faction]} • Lv.${res.lvNow}</div>
-    </div>
-  `).join('');
-  grid.querySelectorAll('[data-ghid]').forEach(el => el.addEventListener('click', () => openHeroModal(el.dataset.ghid)));
-  document.getElementById('btnGachaAgain1').disabled = S.gold < 1200;
-  document.getElementById('btnGachaAgain10').disabled = S.gold < 10800;
-  document.getElementById('gachaModal').classList.remove('hidden');
-}
-
-document.getElementById('btnActGacha').addEventListener('click', () => rollGacha(1));
-document.getElementById('btnActGacha10').addEventListener('click', () => rollGacha(10));
-document.getElementById('btnGachaAgain1').addEventListener('click', () => rollGacha(1));
-document.getElementById('btnGachaAgain10').addEventListener('click', () => rollGacha(10));
-document.getElementById('btnCloseGacha').addEventListener('click', () => document.getElementById('gachaModal').classList.add('hidden'));
 
 document.querySelectorAll('#teamFilterBar .fchip').forEach(b => b.addEventListener('click', () => {
   B.teamTierFilter = b.dataset.tt;
@@ -7385,7 +7203,7 @@ function lockCanvasSize() {
   if (Math.abs(w - lockedCanvasW) < 3 && lockedCanvasW) return;
   lockedCanvasW = w;
   const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-  const rowsH = vh <= 660 ? 380 : 448; // tổng chiều cao các hàng ngoài canvas + nav
+  const rowsH = vh <= 660 ? 338 : 402; // tổng chiều cao các hàng ngoài canvas + nav
   const cw = Math.min(w - 14, Math.max(200, (vh - rowsH) * 16 / 9));
   document.documentElement.style.setProperty('--canvas-w', Math.floor(cw) + 'px');
 }
@@ -7406,8 +7224,6 @@ renderRightEncounters();
 renderMapBuffsBar();
 updateActivityUI();
 document.querySelectorAll('.spd-opt').forEach(x => x.classList.toggle('active', Number(x.dataset.spd) === S.speed));
-document.getElementById('btnAutoUlt').classList.toggle('on', S.autoUlt);
-document.getElementById('btnAutoCap').classList.toggle('on', S.autoCap);
 B.state = 'walking'; B.walkTimer = 0.85;
 
 let lastTs = 0, uiAccum = 0;
@@ -7420,8 +7236,7 @@ function loop(ts) {
   if (uiAccum >= 0.12) {
     uiAccum = 0;
     updatePartyBarsFast();
-    updateRecruitBtn();
-    updateActivityUI();
+      updateActivityUI();
   }
   requestAnimationFrame(loop);
 }
