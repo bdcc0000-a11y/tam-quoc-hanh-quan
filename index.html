@@ -5666,14 +5666,14 @@ function spawnBattleUnits(nType, forcedHeroId) {
     const rc = ROLE_CFG[def.role];
     // Máu quái dày hơn hẳn để trận kéo dài, có qua lại chiêu thức thay vì chết nhanh
     const mult = (nType === 'boss' && i === 1) ? 6.8
-      : nType === 'boss' ? 2.6
-      : (nType === 'elite' && i === 1) ? 4.2
-      : nType === 'elite' ? 2.6
-      : nType === 'hidden' ? 3.2 : 2.35;
+      : nType === 'boss' ? 3.0
+      : (nType === 'elite' && i === 1) ? 5.0
+      : nType === 'elite' ? 3.1
+      : nType === 'hidden' ? 3.2 : 3.2;
     const lvS = 1 + (lv - 1) * 0.15;
     const tierScale = 0.85 + tc.rank * 0.14;
     const maxHp = Math.round(rc.hp * lvS * mult * tierScale);
-    const atk = Math.round(rc.atk * lvS * (nType === 'boss' ? 0.76 : nType === 'elite' ? 0.48 : nType === 'hidden' ? 0.60 : 0.42) * tierScale);
+    const atk = Math.round(rc.atk * lvS * (nType === 'boss' ? 0.82 : nType === 'elite' ? 0.58 : nType === 'hidden' ? 0.60 : 0.55) * tierScale);
     const slot = count === 1 ? slots[1] : slots[i];
     B.enemies.push({
       uid: 'e_' + i + '_' + Date.now(),
@@ -6221,7 +6221,7 @@ function updateBattle(rawDt) {
     // tinh anh/boss đánh lan cả đội, quái thường dồn 1 tướng
     e.skillCd = (e.skillCd === undefined ? 6 : e.skillCd) - dt;
     if (e.skillCd <= 0 && activeAllies.length) {
-      e.skillCd = e.isBoss ? 8 : 10;
+      e.skillCd = e.isBoss ? 8 : 9;
       e.animRow = 2; e.frame = 0; e.atkTimer = 0.7; e.lungeX = -20;
       const sk = e.def.skills[ULT_SLOT[stageForLv(e.lv)]];
       B.popups.push({ x: e.x, y: e.y - 74, text: `⚡ ${sk.name}`, col: '#fca5a5', big: !!e.isBoss, t: 0, dur: 1.0 });
@@ -6241,9 +6241,9 @@ function updateBattle(rawDt) {
       e.atkCd = e.isBoss ? 1.65 : 2.0; e.animRow = 2; e.frame = 0; e.atkTimer = 0.55;
       const tank = activeAllies.find(x => x.def.role === 'tank');
       const tgt = (tank && Math.random() < 0.55) ? tank : activeAllies[Math.floor(Math.random() * activeAllies.length)];
-      // Đánh thường của quái: 25% tự xuất 1 skill cũ
+      // Đánh thường của quái: 30% tự xuất 1 skill cũ
       const eOld = oldSkillSlots(stageForLv(e.lv));
-      if (eOld.length && Math.random() < 0.25) {
+      if (eOld.length && Math.random() < 0.30) {
         const slot = eOld[Math.floor(Math.random() * eOld.length)];
         const sk = e.def.skills[slot];
         e.lungeX = -20;
