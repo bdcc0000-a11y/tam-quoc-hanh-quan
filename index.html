@@ -731,7 +731,6 @@
       min-height: 34px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     #btnAutoUlt { grid-column: span 2; }
-    #btnAutoEv  { grid-column: span 2; }
     #btnAutoCap { grid-column: span 2; }
     #btnRecruit     { grid-column: span 3; min-height: 36px; font-size: 11px; }
     #btnRecruitGold { grid-column: span 3; min-height: 36px; font-size: 11px; }
@@ -899,7 +898,6 @@
 
         <div class="canvas-top-right">
           <button class="ctbtn on" id="btnAutoUlt" title="Tự động tung Chiêu Nộ (Bậc I: S2 • Bậc II: S4 • Bậc III: Tuyệt Kỹ S5 • Bậc IV: Thần Kỹ S6)">⚡ Auto-Skill</button>
-          <button class="ctbtn" id="btnAutoEv" title="Tự chọn khi gặp ô Sự Kiện">🤖 Auto-SK</button>
           <button class="ctbtn" id="btnAutoCap" title="Tự động ném Hổ Phù thường bắt tướng chưa có (KHÔNG tự đốt Kim Long Phù)">🎟️ Auto-Bắt</button>
           <button class="ctbtn rec-btn" id="btnRecruit" disabled>🎟️ Chiêu Mộ</button>
           <button class="ctbtn gold-rec-btn" id="btnRecruitGold" title="Dùng Kim Long Hổ Phù bắt CHẮC CHẮN 100% tướng địch!" disabled>🌟 Kim Long</button>
@@ -1039,7 +1037,6 @@
       <div class="legend-box">
         <span>🌿 <b>Quái</b></span>
         <span>🟥 <b>Quái Tinh Anh</b></span>
-        <span>❓ <b>Sự Kiện</b></span>
         <span>⛺ <b>Lều Trại Hồi Máu</b></span>
         <span>👑 <b>Boss (Ải 30)</b></span>
       </div>
@@ -5315,30 +5312,30 @@ const ELEM_CFG = {
 const FACTION_LBL = { shu: 'Thục', wei: 'Ngụy', wu: 'Ngô' };
 const ROMAN = ['I', 'II', 'III', 'IV'];
 
-// Map chỉ còn 5 loại ô: Quái / Quái Tinh Anh / Sự Kiện / Lều Trại Hồi Máu / Boss.
-// Dữ liệu 30 map cũ được quy đổi khi đọc: phục kích -> tinh anh, đơn đấu/xuất quân
-// -> quái, bảo rương/đàn tế/quân nhu/mật thám -> sự kiện (ngẫu nhiên 1 trong 4).
+// Map chỉ còn 4 loại ô: Quái / Quái Tinh Anh / Lều Trại Hồi Máu / Boss.
+// Dữ liệu 30 map cũ được quy đổi khi đọc: phục kích -> tinh anh, còn lại
+// (xuất quân/đơn đấu/bảo rương/đàn tế/quân nhu/mật thám) -> quái.
 const NODE_META = {
   battle: { icon: '🌿', name: 'Quái' },
   elite:  { icon: '🟥', name: 'Quái Tinh Anh' },
-  event:  { icon: '❓', name: 'Sự Kiện' },
   camp:   { icon: '⛺', name: 'Lều Trại Hồi Máu' },
   boss:   { icon: '👑', name: 'Boss (Ải 30)' }
 };
 const NODE_REMAP = {
   start: 'battle', duel: 'battle', ambush: 'elite',
-  treasure: 'event', shrine: 'event', merchant: 'event', mystery: 'event'
+  treasure: 'battle', shrine: 'battle', merchant: 'battle', mystery: 'battle', event: 'battle'
 };
 function nodeTypeAt(mp, idx) {
   const raw = (mp && mp.nodes && mp.nodes[idx]) || 'battle';
   return NODE_REMAP[raw] || raw;
 }
-// Lều Trại cố định ải 8/16/24 ở mọi map để nhịp hồi máu đều (máu không tự hồi sau trận)
+// Lều Trại cố định ải 6/12/18/24 ở mọi map: bỏ ô Sự Kiện nên trận dày hơn,
+// lều phải đều hơn để nhịp hao máu giữa hai lều không quá gắt
 MAPS.forEach(mp => {
   mp.nodes = mp.nodes.map((raw, i) => {
-    if (i === 7 || i === 15 || i === 23) return 'camp';
+    if (i === 5 || i === 11 || i === 17 || i === 23) return 'camp';
     const t = NODE_REMAP[raw] || raw;
-    return t === 'camp' ? (i % 2 ? 'battle' : 'event') : t;
+    return t === 'camp' ? 'battle' : t;
   });
   mp.nodes[29] = 'boss';
 });
@@ -5664,86 +5661,12 @@ function triggerNodeForStep() {
   B.enemies = []; B.projectiles = []; B.captureAnim = null; B.specialMode = null;
   B.curEncounterType = nType;
 
-  if (nType === 'event') {
-    // Ô Sự Kiện: ngẫu nhiên 1 trong 4, không lặp lại sự kiện ngay trước đó
-    const subs = ['treasure', 'shrine', 'merchant', 'mystery'].filter(x => x !== B.lastEventType);
-    nType = subs[Math.floor(Math.random() * subs.length)];
-    B.lastEventType = nType;
-  }
-
   if (nType === 'camp') {
     B.allies.forEach(a => { a.dead = false; a.hp = a.maxHp; a.rage = Math.min(100, a.rage + 35); });
     B.mapBuffs.shield = Math.min(3, B.mapBuffs.shield + 2);
     setDialogue('⛺ Lều Trại nghỉ chân! Hồi 100% HP, +35% Nộ & Khiên Lều Trại giảm 25% sát thương!');
     renderPartyOverlay(); renderMapBuffsBar();
     advanceStepAndWalk(1.3); return;
-  }
-
-  if (nType === 'treasure') {
-    const gAmt = 240 + mp.id * 95;
-    openEventCard({
-      icon: '💎', title: `Bảo Rương Chiến Địa (Ải ${S.stepIdx + 1}/30)`,
-      desc: `Quân tiên phong tìm thấy hòm chiến lợi phẩm cổ giữa ${mp.name}. Chọn kho báu:`,
-      autoPick: 2,
-      choices: [
-        { label: `🪙 Kho Bạc Quân Lương (+${gAmt.toLocaleString('vi-VN')} Bạc)`, sub: 'Nhận ngay ngân lượng nâng cấp 3 tướng', tag: 'BẠC', run: () => { S.gold += gAmt; setDialogue(`💎 Mở Rương nhận +${gAmt.toLocaleString('vi-VN')} Bạc!`); } },
-        { label: '🎟️ Hộp Hổ Phù (+2 Hổ Phù Chiêu Mộ)', sub: 'Thu phục tướng hiếm Tier R / S / SR', tag: 'SĂN TƯỚNG', run: () => { S.seals += 2; setDialogue('💎 Mở Rương nhận +2 Hổ Phù Chiêu Mộ!'); } },
-        { label: '💎 Đột Phá Đan (+1 Đan & +15% Bạc Map)', sub: 'Dùng Biến Hình Bậc II/III/IV mở khóa Skill 3–6!', tag: 'BIẾN HÌNH', run: () => { S.dans += 1; B.mapBuffs.goldMul += 0.15; setDialogue('💎 Nhận +1 Đột Phá Đan (Biến Hình mở Skill) & +15% Bạc Map!'); } }
-      ]
-    });
-    return;
-  }
-
-  if (nType === 'shrine') {
-    openEventCard({
-      icon: '⛩️', title: `Đàn Tế Chiến Thần (Ải ${S.stepIdx + 1}/30)`,
-      desc: 'Ngọn lửa linh thiêng bùng cháy bên đường hành quân. Chọn nghi thức:',
-      autoPick: 0,
-      choices: [
-        { label: '🔥 Huyết Thệ Xuất Chinh (+25% Công suốt Map)', sub: 'Đổi 15% HP hiện tại lấy +25% Sát Thương cả 30 ải', tag: '+25% ATK', run: () => { B.allies.forEach(a => { if (!a.dead) a.hp = Math.max(1, Math.round(a.hp * 0.85)); }); B.mapBuffs.atk += 0.25; setDialogue('⛩️ Huyết Thệ thành công! Toàn đội +25% Công suốt bản đồ!'); } },
-        { label: '🛡️ Cầu Phúc Hộ Thể (+55% Nộ & Khiên 2 ải)', sub: 'Khiên giảm 25% sát thương 2 ải tới, nạp nộ sẵn sàng xả chiêu (không hồi máu)', tag: 'HỘ THỂ', run: () => { B.mapBuffs.shield = Math.min(3, B.mapBuffs.shield + 2); B.allies.forEach(a => { if (!a.dead) a.rage = Math.min(100, a.rage + 55); }); setDialogue('⛩️ Cầu Phúc thành công! +55% Nộ & Khiên Hộ Thể 2 ải!'); } },
-        { label: '⚡ Khai Nhãn Chí Mạng (+18% Bạo Kích suốt Map)', sub: 'Tăng bạo kích cho tất cả đòn đánh & kỹ năng trong Map này', tag: '+18% CRIT', run: () => { B.mapBuffs.crit += 0.18; setDialogue('⛩️ Khai Nhãn thành công! +18% Bạo Kích suốt Map!'); } }
-      ]
-    });
-    return;
-  }
-
-  if (nType === 'merchant') {
-    // Quân Nhu Rơi: đồ chỉ rớt khi farm, không mua bán — nhặt 1 phần tiếp tế miễn phí
-    openEventCard({
-      icon: '🎁', title: 'Quân Nhu Rơi Trên Đường Hành Quân',
-      desc: `Đoàn xe lương bỏ lại quân nhu giữa chiến tuyến ${mp.name}. Nhặt một phần tiếp tế:`,
-      autoPick: S.dans < 2 ? 1 : 0,
-      choices: [
-        { label: '🎟️ Nhặt 3 Hổ Phù Chiêu Mộ', sub: 'Dùng bắt tướng R / S / SR trên đường hành quân', tag: 'RỚT ĐỒ', run: () => { S.seals += 3; setDialogue('🎁 Nhặt được +3 Hổ Phù từ quân nhu rơi!'); } },
-        { label: '💎 Nhặt Đột Phá Đan ×2', sub: 'Biến Hình Tướng mở khóa Skill 3, 4, 5, 6!', tag: 'RỚT ĐỒ', run: () => { S.dans += 2; setDialogue('🎁 Nhặt được +2 Đột Phá Đan từ quân nhu rơi!'); } },
-        { label: '⚔️ Mài Gươm Cấp Tốc (+20% Công suốt Map)', sub: 'Rèn sắc vũ khí cho cả 3 tướng vượt Trùm Ải 30', tag: 'BUFF MAP', run: () => { B.mapBuffs.atk += 0.20; setDialogue('🎁 Binh khí sáng loáng! +20% Công suốt Map!'); } },
-        { label: '🚶 Bỏ qua, tiếp tục hành quân', sub: 'Đi tiếp ngay, không nhặt gì', tag: 'BỎ QUA', run: () => { setDialogue('🎁 Bỏ qua quân nhu, tiếp tục hành quân!'); } }
-      ]
-    });
-    return;
-  }
-
-  if (nType === 'mystery') {
-    // Spotlight the Map's SR general!
-    const srEntry = mp.pool.night[2];
-    const rareId = srEntry ? srEntry[0] : mp.bossId;
-    const rareDef = ROSTER_BY_ID[rareId];
-    openEventCard({
-      icon: '❓', title: `Mật Thám Báo Tin — Tướng [${rareDef.tier}] Ẩn Náu!`,
-      desc: `Thám báo phát hiện tung tích Danh Tướng [${rareDef.tier}] ${rareDef.name} ẩn náu gần đây!`,
-      autoPick: 1,
-      choices: [
-        { label: `⚔️ Truy Kích [${rareDef.tier}] ${rareDef.name} (Cơ hội Chiêu Mộ!)`, sub: 'Đấu ngay với Thần Tướng Ban Đêm bất kể thời tiết hiện tại!', tag: `TIER ${rareDef.tier}`, run: () => { spawnBattleUnits('hidden', rareId); return 'fighting'; } },
-        { label: '📜 Rút Quẻ Thiên Cơ (Thưởng ngẫu nhiên lớn)', sub: 'Nhận Kim Long Phù (100% bắt SR), Đột Phá Đan hoặc +30% Công Map', tag: 'VẬN MAY', run: () => {
-          const r = Math.random();
-          if (r < 0.34) { S.goldSeals += 1; setDialogue('❓ Quẻ Đại Cát! Nhận +1 🌟 Kim Long Hổ Phù (100% chiêu mộ SR)!'); }
-          else if (r < 0.68) { S.dans += 2; setDialogue('❓ Quẻ Thăng Hoa! Nhận +2 💎 Đột Phá Đan để Biến Hình mở Skill!'); }
-          else { B.mapBuffs.atk += 0.30; setDialogue('❓ Quẻ Chiến Thần! Toàn đội nhận +30% Công suốt bản đồ này!'); }
-        } }
-      ]
-    });
-    return;
   }
 
   spawnBattleUnits(nType, null);
@@ -5788,7 +5711,7 @@ function spawnBattleUnits(nType, forcedHeroId) {
     const lvS = 1 + (lv - 1) * 0.15;
     const tierScale = 0.85 + tc.rank * 0.14;
     const maxHp = Math.round(rc.hp * lvS * mult * tierScale);
-    const atk = Math.round(rc.atk * lvS * (nType === 'boss' ? 0.76 : nType === 'elite' ? 0.52 : nType === 'hidden' ? 0.60 : 0.46) * tierScale);
+    const atk = Math.round(rc.atk * lvS * (nType === 'boss' ? 0.76 : nType === 'elite' ? 0.48 : nType === 'hidden' ? 0.60 : 0.42) * tierScale);
     const slot = count === 1 ? slots[1] : slots[i];
     B.enemies.push({
       uid: 'e_' + i + '_' + Date.now(),
@@ -5819,7 +5742,7 @@ function spawnBattleUnits(nType, forcedHeroId) {
 
 function startSpecialBattle(mode) {
   if (B.pendingEvent) {
-    setDialogue('❓ Xử lý xong Sự Kiện đang chờ trước đã, rồi mới vào Hoạt Động được!');
+    setDialogue('👑 Xử lý xong lựa chọn đang chờ trước đã, rồi mới vào Hoạt Động được!');
     return;
   }
   const now = Date.now();
@@ -6094,8 +6017,19 @@ function onVictoryEncounter() {
     }
     extraMsg += ' (+2 🎟️, +1 💎)';
     resetMapBuffs();
-  } else if (nt === 'elite' || nt === 'hidden' || Math.random() < 0.25) {
+  } else if (nt === 'elite') {
     S.seals += 1; extraMsg = ' (+1 🎟️)';
+    if (Math.random() < 0.35) { S.dans += 1; extraMsg += ' (+1 💎 Đột Phá Đan)'; }
+    // Thắng tinh anh nhận 1 buff ngẫu nhiên suốt map (thay buff từ ô sự kiện cũ)
+    const buffs = [
+      () => { B.mapBuffs.atk = Math.min(0.40, B.mapBuffs.atk + 0.08); return '+8% Công'; },
+      () => { B.mapBuffs.crit = Math.min(0.36, B.mapBuffs.crit + 0.06); return '+6% Bạo Kích'; },
+      () => { B.mapBuffs.goldMul = Math.min(0.50, B.mapBuffs.goldMul + 0.10); return '+10% Bạc'; }
+    ];
+    extraMsg += ` (🔥 Buff Map: ${buffs[Math.floor(Math.random() * buffs.length)]()})`;
+  } else {
+    if (Math.random() < 0.30) { S.seals += 1; extraMsg = ' (+1 🎟️)'; }
+    if (Math.random() < 0.12) { S.dans += 1; extraMsg += ' (+1 💎 Đột Phá Đan)'; }
   }
 
   grantRewards(goldGain, expGain);
@@ -7291,9 +7225,6 @@ document.getElementById('btnCycleWeather').addEventListener('click', cycleWeathe
 document.getElementById('btnAutoUlt').addEventListener('click', (e) => {
   S.autoUlt = !S.autoUlt; e.target.classList.toggle('on', S.autoUlt);
 });
-document.getElementById('btnAutoEv').addEventListener('click', (e) => {
-  S.autoEv = !S.autoEv; e.target.classList.toggle('on', S.autoEv);
-});
 document.getElementById('btnAutoCap').addEventListener('click', (e) => {
   S.autoCap = !S.autoCap; e.target.classList.toggle('on', S.autoCap);
 });
@@ -7471,7 +7402,6 @@ renderMapBuffsBar();
 updateActivityUI();
 document.querySelectorAll('.spd-opt').forEach(x => x.classList.toggle('active', Number(x.dataset.spd) === S.speed));
 document.getElementById('btnAutoUlt').classList.toggle('on', S.autoUlt);
-document.getElementById('btnAutoEv').classList.toggle('on', S.autoEv);
 document.getElementById('btnAutoCap').classList.toggle('on', S.autoCap);
 B.state = 'walking'; B.walkTimer = 0.85;
 
