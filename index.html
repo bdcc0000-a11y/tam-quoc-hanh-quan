@@ -6750,7 +6750,7 @@ function updateBattle(rawDt) {
       e.rage = 0;
       e.skillCd = (e.isBoss ? 8 : 9) * (e.skillIntervalMul || 1);
       e.animRow = 2; e.frame = 0; e.atkTimer = 0.7; e.lungeX = -20;
-      const eUltSlot = e.isBeastBoss ? (e.phase >= 2 ? 4 : 3) : ULT_SLOT[stageForLv(e.lv)];
+      const eUltSlot = e.isBeastBoss ? (e.phase >= 2 ? 4 : 3) : ULT_SLOT[e.stage !== undefined ? e.stage : stageForLv(e.lv)];
       const sk = e.def.skills[eUltSlot];
       applySkillFx(e, eUltSlot, true, 'enemy');
       B.popups.push({ x: e.x, y: e.y - 74, text: `⚡ ${sk.name}`, col: '#fca5a5', big: !!e.isBoss, t: 0, dur: 1.0 });
@@ -6772,11 +6772,12 @@ function updateBattle(rawDt) {
       const tank = activeAllies.find(x => x.def.role === 'tank');
       const tgt = (tank && Math.random() < 0.55) ? tank : activeAllies[Math.floor(Math.random() * activeAllies.length)];
       // Đánh thường của quái: 30% tự xuất 1 skill cũ
-      const eOld = e.isBeastBoss ? (e.phase >= 2 ? [0, 1, 2, 3] : [0, 1, 2]) : oldSkillSlots(stageForLv(e.lv));
+      const eOld = e.isBeastBoss ? (e.phase >= 2 ? [0, 1, 2, 3] : [0, 1, 2]) : oldSkillSlots(e.stage !== undefined ? e.stage : stageForLv(e.lv));
       if (eOld.length && Math.random() < 0.35) {
         const slot = eOld[Math.floor(Math.random() * eOld.length)];
         const sk = e.def.skills[slot];
         e.lungeX = -20;
+        if (slot >= 4) B.popups.push({ x: e.x, y: e.y - 74, text: `⚡ ${sk.name}`, col: '#fca5a5', big: true, t: 0, dur: 1.0 });
         B.skillFx.push({ kind: 'slash', sx: e.x, sy: e.y, tx: tgt.x, ty: tgt.y, c1: e.def.c1, c2: e.def.c2, t: 0, dur: 0.5 });
         applySkillFx(e, slot, false, 'enemy');
         if (slot >= 2) { for (const a of activeAllies) hitUnit(e, a, e.atk * 1.1, e.def.c1, false); }
