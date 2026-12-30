@@ -6178,7 +6178,7 @@ function applySkillFx(caster, slotIdx, isUlt, side) {
   else if (fx.key === 'slow') for (const u of foes) { u.fxSlowMul = 1 + 0.18 * mag; u.fxSlowUntil = until; }
   else if (fx.key === 'dot') for (const u of foes) { u.fxDotPct = 0.008 * mag; u.fxDotUntil = B.time + 5; }
   else if (fx.key === 'stun') for (const u of foes) { if (!u.isBeastBoss) { u.atkCd += 0.7 * mag; if (u.skillCd !== undefined) u.skillCd += 0.7 * mag; } }
-  B.popups.push({ x: caster.x, y: caster.y - 92, text: fx.icon + ' ' + fx.label, col: side === 'ally' ? '#6ee7b7' : '#fca5a5', big: false, t: 0, dur: 1.0 });
+  B.popups.push({ x: caster.x, y: caster.y - 92, text: fx.icon, col: side === 'ally' ? '#6ee7b7' : '#fca5a5', big: false, t: 0, dur: 1.0 });
 }
 function tickSkillFx(dt) {
   for (const u of [...B.allies, ...B.enemies]) {
@@ -6232,12 +6232,6 @@ function castTacticalSkill(a, slotIdx) {
     c1: a.def.c1, c2: a.def.c2, t: 0, dur: 0.55
   });
   applySkillFx(a, slotIdx, false, 'ally');
-  B.popups.push({
-    x: a.x, y: a.y - 74,
-    text: `S${slotIdx + 1}: ${sk.name}`,
-    col: slotIdx >= 2 ? '#38bdf8' : '#e2e8f0',
-    big: false, t: 0, dur: 0.95
-  });
 }
 
 function castAllyRageSkill(a) {
@@ -6566,6 +6560,7 @@ function updateBattle(rawDt) {
     const s = B.sparks[i]; s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 180 * dt;
     if (s.t >= s.dur) B.sparks.splice(i, 1);
   }
+  if (B.popups.length > 12) B.popups.splice(0, B.popups.length - 12);
   for (let i = B.popups.length - 1; i >= 0; i--) {
     const p = B.popups[i]; p.t += rawDt; p.y -= 28 * rawDt;
     if (p.t >= p.dur) B.popups.splice(i, 1);
@@ -6738,7 +6733,6 @@ function updateBattle(rawDt) {
         const slot = eOld[Math.floor(Math.random() * eOld.length)];
         const sk = e.def.skills[slot];
         e.lungeX = -20;
-        B.popups.push({ x: e.x, y: e.y - 74, text: `S${slot + 1}: ${sk.name}`, col: '#fca5a5', big: false, t: 0, dur: 0.9 });
         B.skillFx.push({ kind: 'slash', sx: e.x, sy: e.y, tx: tgt.x, ty: tgt.y, c1: e.def.c1, c2: e.def.c2, t: 0, dur: 0.5 });
         applySkillFx(e, slot, false, 'enemy');
         if (slot >= 2) { for (const a of activeAllies) hitUnit(e, a, e.atk * 1.1, e.def.c1, false); }
@@ -6781,12 +6775,20 @@ function hitUnit(src, tgt, rawAtk, col, isAllyAttacking) {
     if (tgt.hp <= 0) tgt.dead = true;
   }
   B.slashFx.push({ x: tgt.x, y: tgt.y - 24, col: isCrit ? '#fef08a' : col, ang: (Math.random() - 0.5) * 1.4, t: 0, dur: 0.24 });
-  B.popups.push({
-    x: tgt.x + (Math.random() - 0.5) * 18, y: tgt.y - 48,
-    text: isCrit ? `★${dmg}!` : `${dmg}`,
-    col: !isAllyAttacking ? '#f87171' : (isCrit ? '#fef08a' : '#ffffff'),
-    big: isCrit, t: 0, dur: 0.78
-  });
+  if (isCrit) {
+    B.popups.push({ x: tgt.x + (Math.random() - 0.5) * 18, y: tgt.y - 52,
+      text: `★${dmg}!`, col: '#fef08a', big: true, t: 0, dur: 0.8 });
+  } else if (tgt._dmgPopup && tgt._dmgPopup.t < 0.45 && B.popups.includes(tgt._dmgPopup)) {
+    tgt._dmgPopup.val += dmg;
+    tgt._dmgPopup.text = `${tgt._dmgPopup.val}`;
+    tgt._dmgPopup.t = Math.min(tgt._dmgPopup.t, 0.15);
+  } else {
+    const pp = { x: tgt.x + (Math.random() - 0.5) * 14, y: tgt.y - 48,
+      text: `${dmg}`, val: dmg,
+      col: !isAllyAttacking ? '#f87171' : '#ffffff', big: false, t: 0, dur: 0.7 };
+    B.popups.push(pp); tgt._dmgPopup = pp;
+  }
+  if (B.popups.length > 14) B.popups.splice(0, B.popups.length - 14);
   spawnSparks(tgt.x, tgt.y - 24, [col, '#ffffff'], isCrit ? 12 : 6);
 }
 
