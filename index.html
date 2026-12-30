@@ -849,16 +849,17 @@
     .nav-btn { height: 40px; }
   }
 
-  .tree-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-  .tree-col{display:flex;flex-direction:column;align-items:center}
+  #treeModal .modal-box{display:flex;flex-direction:column;height:min(96dvh,720px);overflow:hidden}
+  .tree-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:1;min-height:0}
+  .tree-col{display:flex;flex-direction:column;align-items:center;height:100%;min-height:0}
   .tree-col-head{font-size:12px;font-weight:900;color:#fde047;text-align:center;margin-bottom:6px;text-shadow:0 1px 4px #000}
-  .tree-node{width:40px;height:40px;border-radius:50%;border:3px solid #475569;background:radial-gradient(circle at 35% 30%,#334155,#0f172a);font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;flex:none;padding:0;color:#fff}
+  .tree-node{width:min(44px,11vw,5dvh);height:min(44px,11vw,5dvh);min-width:28px;min-height:28px;border-radius:50%;border:3px solid #475569;background:radial-gradient(circle at 35% 30%,#334155,#0f172a);font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;flex:none;padding:0;color:#fff}
   .tree-node.learned{border-color:#facc15;background:radial-gradient(circle at 35% 30%,#b45309,#78350f);box-shadow:0 0 12px rgba(250,204,21,.65)}
   .tree-node.avail{border-color:#4ade80;box-shadow:0 0 10px rgba(74,222,128,.55)}
   .tree-node.locked{opacity:.42;filter:grayscale(.7)}
   .tree-node.sel{outline:3px solid #38bdf8;outline-offset:2px}
-  .tree-node.cap{width:46px;height:46px;font-size:22px}
-  .tree-link{width:4px;height:8px;background:#475569;border-radius:2px;flex:none}
+  .tree-node.cap{width:min(50px,12.5vw,5.7dvh);height:min(50px,12.5vw,5.7dvh);font-size:22px}
+  .tree-link{width:4px;flex:1;min-height:3px;background:#475569;border-radius:2px}
   .tree-link.on{background:#facc15;box-shadow:0 0 6px rgba(250,204,21,.8)}
 </style>
 </head>
@@ -1115,7 +1116,7 @@
 
 
 <div class="modal-ovl hidden" id="treeModal">
-  <div class="modal-box" style="max-width:560px;max-height:94dvh;overflow-y:auto">
+  <div class="modal-box" style="max-width:560px">
     <div class="sp-head">
       <div>
         <div class="sp-title" id="treeTitle">🌳 Cây Kỹ Năng</div>
