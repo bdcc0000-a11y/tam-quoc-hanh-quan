@@ -7119,12 +7119,12 @@ function openHeroModal(id) {
 
   const isHealer = HEALER_IDS.has(id);
   const scaleTxt = [
-    '×1,45 Công • 1 mục tiêu • 35% tự xuất',
-    isHealer ? 'Hồi 14% máu cả đội • ULT Bậc I' : '×1,95 Công lan • ULT Bậc I',
-    '×2,05 Công lan • mở Bậc II (Lv20)',
-    '×2,85 Công lan • ULT Bậc II',
-    '×3,90 Công lan • ULT Bậc III (Lv40)',
-    '×6,40 Công lan • ★ Thần Kỹ Bậc IV (Lv60)'
+    '×1,45 Công • 1 mục tiêu',
+    isHealer ? 'Hồi 14% máu cả đội' : '×1,95 Công lan',
+    '×2,05 Công lan',
+    '×2,85 Công lan',
+    '×3,90 Công lan',
+    '×6,40 Công lan'
   ];
   const ls = leaderSkillOf(h);
   const inLead = S.team[0] === id;
