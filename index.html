@@ -7267,7 +7267,7 @@ const TREE_FX = {
   def:    { icon:'🛡️', val:6,   label:v=>`Giáp +${v}%` },
   crit:   { icon:'★',  val:2,   label:v=>`Bạo kích +${v}%` },
   spd:    { icon:'💨', val:3,   label:v=>`Tốc đánh +${v}%` },
-  skill:  { icon:'🌀', val:6,   label:v=>`Sát thương Skill S1–S4 +${v}%` },
+  skill:  { icon:'🌀', val:6,   label:v=>`Sát thương Skill S1–S5 +${v}%` },
   ult:    { icon:'🔥', val:8,   label:v=>`Sát thương Tuyệt Kỹ/Thần Kỹ +${v}%` },
   rage:   { icon:'⚡', val:8,   label:v=>`Hồi Nộ +${v}%` },
   steal:  { icon:'🩸', val:1.5, label:v=>`Hút máu +${v}% sát thương gây ra` },
@@ -7309,7 +7309,7 @@ function treeNodeOf(def, branch, tier){
   if (key === 'ult') name = def.skills[4 + (tier % 2)].name;
   return { key, cap:false, icon:base.icon, name, desc:base.label(val), fx:[[key, val]] };
 }
-function treeCost(tier){ return Math.round(20000 * Math.pow(1.38, tier) / 500) * 500; }
+function treeCost(tier){ return Math.round(12000 * Math.pow(1.38, tier) / 500) * 500; }
 function treeLearned(u){ if (!Array.isArray(u.tree)) u.tree = []; return u.tree; }
 function treeBonus(id){
   const def = ROSTER_BY_ID[id]; const u = S.owned[id];
