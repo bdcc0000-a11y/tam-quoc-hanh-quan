@@ -1019,24 +1019,24 @@
             <div class="sp-sub">Đánh thắng lên cấp hoạt động, thưởng tăng theo cấp.</div>
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-content:start;grid-auto-rows:min-content">
           <div class="shop-card" style="text-align:center;padding:10px 6px">
-            <div style="font-size:26px">👹</div>
+            <div style="font-size:22px;line-height:1.15">👹</div>
             <h4 style="margin:2px 0">Lữ Bố</h4>
             <p id="lubuInfo" style="margin:2px 0 6px"></p>
             <button class="sbtn gold" id="btnActLubu" style="width:100%">⚔️ Đánh</button>
           </div>
           <div class="shop-card" style="text-align:center;padding:10px 6px">
-            <div style="font-size:26px">💰</div>
+            <div style="font-size:22px;line-height:1.15">💰</div>
             <h4 style="margin:2px 0">Hoàng Cân</h4>
             <p id="goldInfo" style="margin:2px 0 6px"></p>
             <button class="sbtn green" id="btnActGold" style="width:100%">🪙 Đánh</button>
           </div>
           <div class="shop-card" style="text-align:center;padding:10px 6px">
-            <div style="font-size:26px">🏯</div>
+            <div style="font-size:22px;line-height:1.15">🏯</div>
             <h4 style="margin:2px 0">Boss Ấn</h4>
-            <p style="margin:2px 0 6px">3 ải • +3 Ấn</p>
-            <div id="sealBossCards" style="display:flex;flex-direction:column;gap:5px"></div>
+            <p id="sealInfo" style="margin:2px 0 6px"></p>
+            <button class="sbtn gold" id="btnActSeal" style="width:100%">⚔️ Đánh</button>
           </div>
           <div class="shop-card" style="grid-column:1/-1" id="noiChinhCard"></div>
         </div>
@@ -5422,7 +5422,7 @@ function defaultSave() {
     upgrades: { atk: 0, hp: 0 },
     mapBuffs: { atk: 0, crit: 0, shield: 0, goldMul: 0 },
     actCd: { lubu: 0, gold: 0 },
-    actLv: { lubu: 1, gold: 1 },
+    actLv: { lubu: 1, gold: 1, seal: 1 },
     gacha: { pityS: 0, pitySR: 0, total: 0 },
     clearedMaps: {},
     hpState: {}, // tỉ lệ máu còn lại của từng tướng, giữ nguyên qua các trận
@@ -5440,7 +5440,7 @@ try {
       S.upgrades = Object.assign({ atk: 0, hp: 0 }, parsed.upgrades || {});
       S.mapBuffs = Object.assign({ atk: 0, crit: 0, shield: 0, goldMul: 0 }, parsed.mapBuffs || {});
       S.actCd = Object.assign({ lubu: 0, gold: 0 }, parsed.actCd || {});
-      S.actLv = Object.assign({ lubu: 1, gold: 1 }, parsed.actLv || {});
+      S.actLv = Object.assign({ lubu: 1, gold: 1, seal: 1 }, parsed.actLv || {});
       S.gacha = Object.assign({ pityS: 0, pitySR: 0, total: 0 }, parsed.gacha || {});
       S.mapIdx = Math.max(0, Math.min(29, S.mapIdx || 0));
       S.unlockedMap = Math.max(S.mapIdx, Math.min(29, S.unlockedMap || 0));
@@ -5614,16 +5614,20 @@ function showMapTransition(title, sub) {
     el.style.opacity = '0'; el.style.transform = 'scale(0.96)';
   }, 1400);
 }
-function renderSealBossCards() {
-  const box = document.getElementById('sealBossCards');
-  if (!box) return;
-  const avgLv = Math.max(5, Math.round(S.team.reduce((a, id) => a + (S.owned[id]?.lv || 1), 0) / 3));
-  box.innerHTML = SEALS.map((sd, i) => `
-    <button class="sbtn" data-seal-boss="${i}" style="width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border-color:${sd.c2};color:${sd.c1};font-weight:900">${sealSvg(i, 20)} ${sd.name.replace('Ấn ','')}</button>
-  `).join('');
-  box.querySelectorAll('[data-seal-boss]').forEach(b => b.addEventListener('click', () => startSealBoss(Number(b.dataset.sealBoss))));
+function sealDropRoll(lv){
+  const wDong = Math.max(10, 70 - lv * 6), wBac = 20 + lv * 3, wVang = Math.max(0, (lv - 2) * 6);
+  const rollOne = () => { const r = Math.random() * (wDong + wBac + wVang); return r < wDong ? 0 : r < wDong + wBac ? 1 : 2; };
+  const drops = [rollOne()];
+  if (Math.random() < lv * 0.06) drops.push(rollOne());
+  if (lv >= 7 && Math.random() < (lv - 6) * 0.10) drops.push(rollOne());
+  if (lv >= 10) drops.push(2);
+  return drops;
 }
-function startSealBoss(typeIdx, stageIdx = 0) {
+function renderSealBossCards() {
+  const info = document.getElementById('sealInfo');
+  if (info) info.innerHTML = `<b>Lv.${actLevel('seal')}/10</b><br>3 ải • rớt Ấn`;
+}
+function startSealBoss(stageIdx = 0) {
   if (B.pendingEvent) {
     switchTab('route');
     document.getElementById('eventOvl').classList.remove('hidden');
@@ -5631,12 +5635,13 @@ function startSealBoss(typeIdx, stageIdx = 0) {
     return;
   }
   switchTab('route');
-  B.specialMode = 'seal' + typeIdx; B.curEncounterType = 'boss';
+  const sealLv = actLevel('seal');
+  B.specialMode = 'seal'; B.curEncounterType = 'boss';
   B.enemies = []; B.projectiles = []; B.ultQueue = []; B.ultBusyUntil = 0; B.enemyUltUntil = 0; B.captureAnim = null;
   document.getElementById('eventOvl').classList.add('hidden');
   const avgLv = Math.max(5, Math.round(S.team.reduce((a, id) => a + (S.owned[id]?.lv || 1), 0) / 3));
-  const beast = beastBossForMap(S.mapIdx + typeIdx * 8 + stageIdx * 3);
-  const bossLv = avgLv + typeIdx * 6 + stageIdx * 2;
+  const beast = beastBossForMap(S.mapIdx + sealLv * 2 + stageIdx * 3);
+  const bossLv = avgLv + (sealLv - 1) * 4 + stageIdx * 2;
   B.sealStage = stageIdx;
   const slots = [{ x: 528, y: 266 }, { x: 492, y: 298 }, { x: 562, y: 318 }];
   const pool = MAPS[S.mapIdx].pool[S.weather] || MAPS[S.mapIdx].pool.day;
@@ -5649,23 +5654,23 @@ function startSealBoss(typeIdx, stageIdx = 0) {
     if (isBeast) { beastImg(beast, false); beastImg(beast, true); } else preloadHero(hid, stg);
     const rc = ROLE_CFG[def.role], tc = TIER_CFG[def.tier];
     const lvS = 1 + (lv - 1) * 0.15, tierScale = 0.85 + tc.rank * 0.14;
-    const maxHp = Math.round(rc.hp * lvS * (isBeast ? 3.4 : 2.0) * tierScale);
+    const maxHp = Math.round(rc.hp * lvS * (isBeast ? 3.4 : 2.0) * tierScale * (1 + (sealLv - 1) * 0.18));
     B.enemies.push({
       uid: 'seal_' + i, id: hid, def, lv, stage: stg,
       isBoss: isBeast, isMapBoss: isBeast, isBeastBoss: isBeast, beast: isBeast ? beast : null,
       phase: 1, godUsed: false,
       homeX: slots[i].x, homeY: slots[i].y, x: slots[i].x, y: slots[i].y,
       hp: maxHp, maxHp,
-      atk: Math.round(rc.atk * lvS * (isBeast ? 0.62 : 0.50) * tierScale),
+      atk: Math.round(rc.atk * lvS * (isBeast ? 0.62 : 0.50) * tierScale * (1 + (sealLv - 1) * 0.18)),
       defStat: Math.round(rc.def * tc.statMul * (1 + (lv - 1) * 0.09) * (1 + stg * 0.18) * 0.75),
       crit: 0.10 + tc.rank * 0.02, spd: rc.spd, rage: 20 + i * 15, rageMul: 1,
       atkCd: 0.75 + i * 0.35, skillCd: 5, skillCycle: 0,
       animRow: 0, frame: i * 4, frameTimer: 0, atkTimer: 0, lungeX: 0, hitFlash: 0, captured: false
     });
   }
-  setDialogue(`🏯 MAP BOSS FARM ẤN — Ải ${stageIdx + 1}/3: ${beast.name} (Lv.${bossLv + 2}) giữ ${SEALS[typeIdx].name} — thắng nhận 1 ${SEALS[typeIdx].name}, qua ải tiếp gặp Boss khác!`);
-  showMapTransition(stageIdx === 0 ? '🏯 MAP BOSS FARM ẤN' : `🏯 ẢI ${stageIdx + 1} / 3`,
-    `${SEALS[typeIdx].name} • Boss ${beast.name} Lv.${bossLv + 2}`);
+  setDialogue(`🏯 BOSS ẤN Lv.${sealLv}/10 — Ải ${stageIdx + 1}/3: ${beast.name} (Lv.${bossLv + 2}), thắng rớt Ấn ngẫu nhiên, cấp càng cao Ấn càng nhiều và xịn!`);
+  showMapTransition(stageIdx === 0 ? '🏯 BOSS ẤN' : `🏯 ẢI ${stageIdx + 1} / 3`,
+    `Lv.${sealLv}/10 • Boss ${beast.name} Lv.${bossLv + 2}`);
   applyLeaderDebuffs();
   applyEnemyLeader();
   B.state = 'fighting';
@@ -5940,7 +5945,7 @@ function applyEnemyLeader() {
 }
 function getDialogueText() { const el = document.getElementById('dlgText'); return el ? el.textContent : ''; }
 
-function actLevel(mode){ if (!S.actLv) S.actLv = { lubu:1, gold:1 }; return Math.max(1, Math.min(10, S.actLv[mode] || 1)); }
+function actLevel(mode){ if (!S.actLv) S.actLv = { lubu:1, gold:1, seal:1 }; return Math.max(1, Math.min(10, S.actLv[mode] || 1)); }
 function actReward(mode){
   const lv = actLevel(mode);
   return mode === 'lubu'
@@ -6401,18 +6406,21 @@ function claimIdleFarm() {
 
 function onVictoryEncounter() {
   const mp = MAPS[S.mapIdx];
-  if (B.specialMode && B.specialMode.startsWith('seal')) {
-    const typeIdx = Number(B.specialMode.slice(4));
+  if (B.specialMode === 'seal') {
+    const sealLv = actLevel('seal');
     const stageIdx = B.sealStage || 0;
-    ensureSeals()[SEALS[typeIdx].key] += 1;
-    grantRewards(200 + typeIdx * 150, Math.round(120 + mp.id * 30));
+    const drops = sealDropRoll(sealLv);
+    const dropTxt = drops.map(i => { ensureSeals()[SEALS[i].key] += 1; return '+1 ' + SEALS[i].name; }).join(', ');
+    grantRewards(200 + sealLv * 60, Math.round(120 + mp.id * 30));
     saveGame(false); syncTopBar();
     if (stageIdx < 2) {
-      setDialogue(`🏯 QUA ẢI ${stageIdx + 1}/3! Nhận +1 ${SEALS[typeIdx].name} (đang có ${S.seals[SEALS[typeIdx].key]}). Chuẩn bị Ải ${stageIdx + 2}/3 — Boss khác đang chờ!`);
-      B.sealNext = { typeIdx, stageIdx: stageIdx + 1 };
+      setDialogue(`🏯 QUA ẢI ${stageIdx + 1}/3! Rớt ${dropTxt}. Chuẩn bị Ải ${stageIdx + 2}/3 — Boss khác đang chờ!`);
+      B.sealNext = { stageIdx: stageIdx + 1 };
       B.specialMode = null; B.state = 'pause'; B.pauseTimer = 1.8; return;
     }
-    setDialogue(`🏯 PHÁ ĐẢO MAP BOSS FARM ẤN! Qua đủ 3 ải, tổng +3 ${SEALS[typeIdx].name} (đang có ${S.seals[SEALS[typeIdx].key]})! Quay lại hành quân Map ${mp.id}.`);
+    if (sealLv < 10) S.actLv.seal = sealLv + 1;
+    saveGame(false);
+    setDialogue(`🏯 THẮNG BOSS ẤN Lv.${sealLv}! Rớt ${dropTxt}!${sealLv < 10 ? ` Lần sau đánh Lv.${sealLv+1}, Ấn rớt nhiều và xịn hơn.` : ' Đã MAX Lv.10!'}`);
     showMapTransition(`🚩 HÀNH QUÂN MAP ${mp.id}`, mp.name);
     B.specialMode = null; document.getElementById('btnFlee').style.display = 'none'; B.state = 'pause'; B.pauseTimer = 1.8; return;
   }
@@ -6620,7 +6628,7 @@ function updateBattle(rawDt) {
     B.pauseTimer -= dt;
     B.allies.forEach(a => { a.animRow = 0; advanceAnim(a, dt); });
     if (B.pauseTimer <= 0) {
-      if (B.sealNext) { const nx = B.sealNext; B.sealNext = null; startSealBoss(nx.typeIdx, nx.stageIdx); return; }
+      if (B.sealNext) { const nx = B.sealNext; B.sealNext = null; startSealBoss(nx.stageIdx); return; }
       B.state = 'walking'; B.walkTimer = 1.1;
       const mp = MAPS[S.mapIdx];
       const nt = nodeTypeAt(mp, S.stepIdx);
@@ -8037,6 +8045,7 @@ document.getElementById('setTitle').addEventListener('click', () => {
 
 document.getElementById('btnActLubu').addEventListener('click', () => startSpecialBattle('lubu'));
 document.getElementById('btnActGold').addEventListener('click', () => startSpecialBattle('gold'));
+document.getElementById('btnActSeal').addEventListener('click', () => startSealBoss(0));
 
 document.querySelectorAll('#teamFilterBar [data-tt]').forEach(b => b.addEventListener('click', () => {
   B.teamTierFilter = b.dataset.tt;
