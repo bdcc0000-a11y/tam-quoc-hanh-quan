@@ -5665,7 +5665,7 @@ function startSealBoss(stageIdx = 0) {
     const maxHp = Math.round(rc.hp * lvS * (isBeast ? 3.4 : 2.0) * tierScale * (1 + (sealLv - 1) * 0.18));
     B.enemies.push({
       uid: 'seal_' + i, id: hid, def, lv, stage: stg,
-      isBoss: isBeast, isMapBoss: isBeast, isBeastBoss: isBeast, beast: isBeast ? beast : null,
+      isBoss: isBeast, isMapBoss: isBeast, isBeastBoss: isBeast, bigBoss: isBeast, beast: isBeast ? beast : null,
       phase: 1, godUsed: false,
       homeX: slots[i].x, homeY: slots[i].y, x: slots[i].x, y: slots[i].y,
       hp: maxHp, maxHp,
@@ -5991,7 +5991,7 @@ function startSpecialBattle(mode) {
       const isMain = i === 1, lv = avgLv + (isMain ? 5 : 2);
       const maxHp = Math.round(ROLE_CFG[def.role].hp * (1 + lv * 0.17) * (isMain ? 3.1 : 1.45) * actMul);
       B.enemies.push({
-        uid: 'sp_' + i, id: hid, def, lv, stage: 3, isBoss: isMain,
+        uid: 'sp_' + i, id: hid, def, lv, stage: 3, isBoss: isMain, bigBoss: isMain,
         customName: isMain ? 'MA THẦN LỮ BỐ' : def.name,
         homeX: slots[i].x, homeY: slots[i].y, x: slots[i].x, y: slots[i].y,
         hp: maxHp, maxHp, atk: Math.round(44 * (1 + lv * 0.14) * actMul), defStat: 18 + actLv,
@@ -6008,7 +6008,7 @@ function startSpecialBattle(mode) {
       const def = ROSTER_BY_ID[hid]; preloadHero(hid, 1);
       const maxHp = Math.round(320 * (1 + avgLv * 0.14) * actMul);
       B.enemies.push({
-        uid: 'gd_' + i, id: hid, def, lv: avgLv, stage: 1, isBoss: i === 1,
+        uid: 'gd_' + i, id: hid, def, lv: avgLv, stage: 1, isBoss: i === 1, bigBoss: i === 1,
         homeX: slots[i].x, homeY: slots[i].y, x: slots[i].x, y: slots[i].y,
         hp: maxHp, maxHp, atk: Math.round(22 * (1 + avgLv * 0.11) * actMul), defStat: 8 + actLv,
         atkCd: 1.0 + i * 0.3, animRow: 0, frame: 0, frameTimer: 0, atkTimer: 0, lungeX: 0, hitFlash: 0
@@ -7019,7 +7019,7 @@ function drawUnitSprite(u, isAlly) {
 
   const dx = u.x + (u.lungeX || 0), dy = u.y;
   const facing = isAlly ? 1 : -1;
-  const scale = u.isBeastBoss ? (u.phase >= 2 ? 1.85 : 1.6) : (u.isBoss ? 1.18 : 1.0) * (1 + stg * 0.05);
+  const scale = (u.isBeastBoss ? (u.phase >= 2 ? 1.85 : 1.6) : (u.isBoss ? 1.18 : 1.0) * (1 + stg * 0.05)) * (u.bigBoss ? 2 : 1); // Boss ải Hoạt Động to gấp đôi
   const sz = Math.round(92 * scale); // mọi định dạng sheet cùng một cỡ thân
 
   ctx.fillStyle = 'rgba(0,0,0,0.34)';
@@ -7058,7 +7058,7 @@ function drawUnitSprite(u, isAlly) {
     }
   }
 
-  const bw = u.isBeastBoss ? 92 : u.isBoss ? 58 : 42, bx = dx - bw / 2, by = dy - sz * 0.62 - 6;
+  const bw = u.bigBoss ? 150 : u.isBeastBoss ? 92 : u.isBoss ? 58 : 42, bx = dx - bw / 2, by = dy - sz * 0.62 - 6;
   if (u.isBeastBoss) {
     ctx.font = '900 11px system-ui'; ctx.textAlign = 'center';
     ctx.fillStyle = u.phase >= 2 ? '#f87171' : '#fbbf24';
