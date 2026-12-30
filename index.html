@@ -1030,7 +1030,7 @@
     <!-- RIGHT SIDEBAR (Encounter Pool by Tier & Weather) -->
     <aside class="sidebar-right">
       <div class="enc-hdr">
-        <div class="enc-title">👥 Tướng gặp ở Map này <span class="enc-help" title="Ngày gặp N & R • Mưa gặp R & S • Đêm gặp S & SR! Thắng trận có tỉ lệ thu phục tướng địch: N 9% • R 6,5% • S 4% • SR 3% (tinh anh ×1,6, Boss ×2,2)">?</span></div>
+        <div class="enc-title">👥 Tướng gặp ở Map này <span class="enc-help" title="Ngày gặp N & R • Mưa gặp R & S • Đêm gặp S & SR! Thắng trận có tỉ lệ thu phục tướng địch vào Doanh Trại">?</span></div>
         <div class="enc-meta"><span id="encRouteLbl">Map 1</span> • <span id="encDiscLbl">0/10</span></div>
       </div>
 
@@ -7509,19 +7509,15 @@ function renderRightEncounters() {
   ['day', 'rain', 'night'].forEach(w => {
     document.getElementById(`wn-${w}`).style.display = S.weather === w ? 'inline-block' : 'none';
     const cont = document.getElementById(`wc-${w}`);
-    const totalW = mp.pool[w].reduce((a, x) => a + x[1], 0) || 1;
-    cont.innerHTML = mp.pool[w].map(([hid, weight]) => {
-      const prob = Math.round(weight / totalW * 100);
+    cont.innerHTML = mp.pool[w].map(([hid]) => {
       const h = ROSTER_BY_ID[hid];
-      const capPct = (CAP_RATE[h.tier] * 100).toLocaleString('vi-VN');
       const owned = !!S.owned[hid];
       return `
-        <div class="ecard tborder-${h.tier} ${owned ? 'owned' : 'unseen'}" data-ehid="${hid}" title="[${h.tier}] ${owned ? `${h.name} (Lv.${S.owned[hid].lv})` : `??? (${h.name})`} — Gặp ${prob}% • Thu phục ${capPct}% (tinh anh ×1,6, Boss ×2,2)">
+        <div class="ecard tborder-${h.tier} ${owned ? 'owned' : 'unseen'}" data-ehid="${hid}" title="[${h.tier}] ${owned ? `${h.name} (Lv.${S.owned[hid].lv})` : '???'}">
           <span class="tbadge ${h.tier} etier">${h.tier}</span>
           ${owned ? '<span class="eown">✓</span>' : ''}
           ${owned ? stageAvaImgHtml(hid, S.owned[hid].stage, h.name) : `<img src="${THUMBS[hid]}" alt="${h.name}" />`}
           <div class="ename">${owned ? h.name : '???'}</div>
-          <span class="eprob">Gặp ${prob}%<br>Thu ${capPct}%</span>
         </div>`;
     }).join('');
     cont.querySelectorAll('.ecard').forEach(c => c.addEventListener('click', () => openHeroModal(c.dataset.ehid)));
