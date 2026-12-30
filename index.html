@@ -1025,6 +1025,7 @@
             <p>Đưa 3 tướng đấu trực diện Boss Siêu Cấp. Thắng thưởng <b>+800 Bạc &amp; +2 Ấn Bạch Ngân</b> (Hồi 3 phút sau khi thắng).</p>
             <button class="sbtn gold" id="btnActLubu">⚔️ Vào Chiến Lữ Bố</button>
           </div>
+          <div class="shop-card" style="grid-column:1/-1" id="noiChinhCard"></div>
           <div class="shop-card" style="grid-column:1/-1">
             <h4>🏯 Map Boss — Farm Ấn Tiến Hóa</h4>
             <p>Đánh <b>3 ải</b>, mỗi ải 1 Boss Thần Thú 2 phase khác nhau, thắng mỗi ải nhận <b>1 Ấn</b> đúng loại (tổng 3 Ấn). Tiến hóa Bậc II cần Ấn Thanh Đồng, Bậc III Ấn Bạch Ngân, Bậc IV Ấn Hoàng Kim. Farm không giới hạn lượt.</p>
@@ -1126,6 +1127,20 @@
     </div>
     <div class="tree-cols" id="treeCols"></div>
     <div id="treeDetail" style="margin-top:10px;background:rgba(15,23,42,.85);border:1px solid #475569;border-radius:12px;padding:10px"></div>
+  </div>
+</div>
+
+
+<div class="modal-ovl hidden" id="noiChinhModal">
+  <div class="modal-box" style="max-width:560px;max-height:94dvh;overflow-y:auto">
+    <div class="sp-head">
+      <div>
+        <div class="sp-title">🏛️ NỘI CHÍNH</div>
+        <div class="sp-sub" id="ncSub"></div>
+      </div>
+      <button class="sbtn" id="btnCloseNC">Đóng</button>
+    </div>
+    <div id="ncBody"></div>
   </div>
 </div>
 
@@ -7377,6 +7392,117 @@ function openTreeModal(id){
   document.getElementById('treeModal').classList.remove('hidden');
 }
 
+
+/* ===== NỘI CHÍNH (mở ở Map 7): tướng dư trong kho làm việc kiếm Bạc theo giờ ===== */
+const NC_JOBS = [
+  { key:'thuong', icon:'🏮', name:'Thương Nghiệp', roles:['strategist'], desc:'Quân Sư làm tốt nhất (+50%)' },
+  { key:'nong',   icon:'🌾', name:'Nông Nghiệp',   roles:['tank','fighter'], desc:'Đỡ Đòn/Chiến Binh làm tốt nhất (+50%)' },
+  { key:'tuan',   icon:'🛡️', name:'Tuần Tra',      roles:['assassin','fighter'], desc:'Sát Thủ/Chiến Binh làm tốt nhất (+50%)' }
+];
+const NC_SLOTS_PER_JOB = 4;
+function ncUnlocked(){ return (S.unlockedMap || 0) >= 6; }
+function ncState(){
+  if (!S.noiChinh || typeof S.noiChinh !== 'object') S.noiChinh = { assign:{}, last:Date.now(), bank:0 };
+  if (!S.noiChinh.assign) S.noiChinh.assign = {};
+  if (!S.noiChinh.last) S.noiChinh.last = Date.now();
+  if (typeof S.noiChinh.bank !== 'number') S.noiChinh.bank = 0;
+  // Dọn tướng không còn sở hữu / đã vào đội ra trận
+  for (const id of Object.keys(S.noiChinh.assign)) if (!S.owned[id] || S.team.includes(id)) delete S.noiChinh.assign[id];
+  return S.noiChinh;
+}
+function ncYieldPerHour(id, jobKey){
+  const def = ROSTER_BY_ID[id]; const u = S.owned[id];
+  if (!def || !u) return 0;
+  const base = { N:60, R:90, S:140, SR:220 }[def.tier] + u.lv * 2;
+  const job = NC_JOBS.find(j => j.key === jobKey);
+  return Math.round(base * (job && job.roles.includes(def.role) ? 1.5 : 1));
+}
+function ncRatePerHour(){
+  const nc = ncState();
+  return Object.entries(nc.assign).reduce((sum,[id,job]) => sum + ncYieldPerHour(id, job), 0);
+}
+function ncPending(){
+  const nc = ncState();
+  const hours = Math.min(24, Math.max(0, (Date.now() - nc.last) / 3600000));
+  return Math.floor(nc.bank + ncRatePerHour() * hours);
+}
+function ncSettle(){
+  const nc = ncState();
+  nc.bank = ncPending(); nc.last = Date.now();
+}
+function ncCollect(){
+  ncSettle();
+  const nc = ncState();
+  const amt = Math.floor(nc.bank);
+  if (amt > 0) { S.gold += amt; nc.bank = 0; }
+  saveGame(false); syncTopBar(); renderNoiChinhCard();
+  return amt;
+}
+function renderNoiChinhCard(){
+  const card = document.getElementById('noiChinhCard');
+  if (!card) return;
+  if (!ncUnlocked()) {
+    card.innerHTML = `<h4>🏛️ Nội Chính 🔒</h4><p>Đi tới <b>Map 7</b> sẽ mở Nội Chính: cắt cử tướng dư trong kho làm Thương Nghiệp, Nông Nghiệp, Tuần Tra để kiếm Bạc theo giờ, kể cả khi tắt game.</p>`;
+    return;
+  }
+  const nc = ncState();
+  const assigned = Object.keys(nc.assign).length;
+  card.innerHTML = `
+    <h4>🏛️ Nội Chính — Tướng Dư Kiếm Bạc</h4>
+    <p>Đang cắt cử <b>${assigned}/${NC_SLOTS_PER_JOB*3} tướng</b> • Thu nhập <b>${ncRatePerHour().toLocaleString('vi-VN')} Bạc/giờ</b> • Kho chờ thu <b>${ncPending().toLocaleString('vi-VN')} Bạc</b> (tích tối đa 24 giờ, tắt game vẫn tính).</p>
+    <div style="display:flex;gap:8px">
+      <button class="sbtn gold" id="btnNCCollect" style="flex:1">🪙 Thu Bạc (${ncPending().toLocaleString('vi-VN')})</button>
+      <button class="sbtn green" id="btnNCManage" style="flex:1">🏛️ Cắt Cử Tướng</button>
+    </div>`;
+  document.getElementById('btnNCCollect').addEventListener('click', () => {
+    const amt = ncCollect();
+    setDialogue(amt > 0 ? `🏛️ Nội Chính thu về +${amt.toLocaleString('vi-VN')} Bạc từ tướng dư trong kho!` : '🏛️ Nội Chính chưa tích đủ Bạc, để tướng làm thêm một lúc nữa.');
+  });
+  document.getElementById('btnNCManage').addEventListener('click', openNoiChinhModal);
+}
+function openNoiChinhModal(){
+  const nc = ncState();
+  document.getElementById('ncSub').textContent = `Thu nhập ${ncRatePerHour().toLocaleString('vi-VN')} Bạc/giờ • Kho chờ thu ${ncPending().toLocaleString('vi-VN')} Bạc • mỗi mục tối đa ${NC_SLOTS_PER_JOB} tướng`;
+  const surplus = Object.keys(S.owned).filter(id => !S.team.includes(id))
+    .sort((a,b) => (TIER_CFG[ROSTER_BY_ID[b].tier].rank - TIER_CFG[ROSTER_BY_ID[a].tier].rank) || (S.owned[b].lv - S.owned[a].lv));
+  const body = document.getElementById('ncBody');
+  if (!surplus.length) {
+    body.innerHTML = '<div style="font-size:12px;color:#cbd5e1;text-align:center;padding:14px">Chưa có tướng dư trong kho. Thu phục thêm tướng ngoài đội hình ra trận rồi cắt cử vào đây kiếm Bạc.</div>';
+  } else {
+    body.innerHTML = NC_JOBS.map(job => {
+      const inJob = surplus.filter(id => nc.assign[id] === job.key);
+      return `<div style="margin-bottom:12px">
+        <div style="font-weight:900;color:#fde047;font-size:13px">${job.icon} ${job.name} (${inJob.length}/${NC_SLOTS_PER_JOB}) <span style="color:#94a3b8;font-size:11px;font-weight:600">• ${job.desc}</span></div>
+      </div>`;
+    }).join('') + surplus.map(id => {
+      const def = ROSTER_BY_ID[id]; const u = S.owned[id];
+      const cur = nc.assign[id];
+      const btns = NC_JOBS.map(job => {
+        const full = Object.values(nc.assign).filter(j => j === job.key).length >= NC_SLOTS_PER_JOB && cur !== job.key;
+        return `<button class="sbtn ${cur===job.key?'gold':''}" data-nc-assign="${id}:${job.key}" ${full?'disabled':''} style="padding:5px 5px;font-size:10.5px">${job.icon}${ncYieldPerHour(id,job.key)}/h</button>`;
+      }).join('');
+      return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(148,163,184,.18)">
+        <div class="hs-ava tborder-${def.tier}" style="width:32px;height:32px;flex:none"><img src="${getStageAvatar(id, u.stage, true)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px"></div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:12.5px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="tbadge ${def.tier}">${def.tier}</span> ${def.name} <span style="color:#94a3b8">Lv.${u.lv}</span></div>
+          <div style="font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${cur ? 'Đang làm ' + NC_JOBS.find(j=>j.key===cur).name : 'Đang rảnh trong kho'}</div>
+        </div>
+        <div style="display:flex;gap:4px;flex:none">${btns}${cur ? `<button class="sbtn" data-nc-remove="${id}" style="padding:5px 7px;font-size:11px">Gỡ</button>` : ''}</div>
+      </div>`;
+    }).join('');
+    body.querySelectorAll('[data-nc-assign]').forEach(b => b.addEventListener('click', () => {
+      const [id, job] = b.dataset.ncAssign.split(':');
+      ncSettle(); ncState().assign[id] = job;
+      saveGame(false); renderNoiChinhCard(); openNoiChinhModal();
+    }));
+    body.querySelectorAll('[data-nc-remove]').forEach(b => b.addEventListener('click', () => {
+      ncSettle(); delete ncState().assign[b.dataset.ncRemove];
+      saveGame(false); renderNoiChinhCard(); openNoiChinhModal();
+    }));
+  }
+  document.getElementById('noiChinhModal').classList.remove('hidden');
+}
+
 function openHeroModal(id) {
   const h = ROSTER_BY_ID[id];
   if (!h) return;
@@ -7789,7 +7915,7 @@ function switchTab(tab) {
   if (tab === 'team') renderTeamView();
   if (tab === 'dex') renderDexView();
   if (tab === 'enc') renderRightEncounters();
-  if (tab === 'act') { updateActivityUI(); renderSealBossCards(); }
+  if (tab === 'act') { updateActivityUI(); renderSealBossCards(); renderNoiChinhCard(); }
 }
 
 /* ==================== 9. EVENT WIRING & MAIN LOOP ==================== */
@@ -7808,7 +7934,8 @@ const openMapSelector = () => { renderMapModal(); document.getElementById('chapM
 document.getElementById('btnOpenChapters').addEventListener('click', openMapSelector);
 document.getElementById('btnTopMaps').addEventListener('click', openMapSelector);
 document.getElementById('btnCloseChap').addEventListener('click', () => document.getElementById('chapModal').classList.add('hidden'));
-document.getElementById('btnCloseTree').addEventListener('click', () => { document.getElementById('treeModal').classList.add('hidden'); if (_treeHeroId) openHeroModal(_treeHeroId); });
+document.getElementById('btnCloseNC').addEventListener('click', () => document.getElementById('noiChinhModal').classList.add('hidden'));
+  document.getElementById('btnCloseTree').addEventListener('click', () => { document.getElementById('treeModal').classList.add('hidden'); if (_treeHeroId) openHeroModal(_treeHeroId); });
   document.getElementById('btnCloseHero').addEventListener('click', () => document.getElementById('heroModal').classList.add('hidden'));
 
 document.querySelectorAll('#eraFilterBar .fchip').forEach(b => b.addEventListener('click', () => {
