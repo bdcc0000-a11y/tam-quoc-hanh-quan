@@ -6577,6 +6577,8 @@ function updateBattle(rawDt) {
     return;
   }
 
+  // Trận đã phân thắng bại thì kết thúc ngay, không để hit-stop của ULT giữ trận treo
+  if (B.state === 'fighting' && B.enemies.length && B.enemies.every(e => e.hp <= 0)) { onVictoryEncounter(); return; }
   if ((V6 && V6.hitStop > 0) || (V55 && V55.hitStop > 0)) return;
 
   const activeAllies = B.allies.filter(a => !a.dead);
@@ -7795,8 +7797,14 @@ let lastTs = 0, uiAccum = 0, saveAccum = 0;
 function loop(ts) {
   const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
   lastTs = ts;
-  updateBattle(dt);
-  renderCanvas();
+  try {
+    updateBattle(dt);
+    renderCanvas();
+  } catch (err) {
+    if (!window._loopErrShown) { window._loopErrShown = true; setDialogue('⚠️ Game vừa gặp lỗi hiển thị: ' + err.message + ' — trận vẫn tiếp tục.'); }
+    if (V6) { V6.hitStop = 0; V6.active = []; }
+    if (V55) { V55.hitStop = 0; V55.active = []; }
+  }
   uiAccum += dt;
   saveAccum += dt;
   if (saveAccum >= 15) { saveAccum = 0; saveGame(false); }
