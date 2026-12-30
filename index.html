@@ -5551,9 +5551,13 @@ const SEALS = [
 ];
 const EVO_SEAL_QTY = { N: [2, 2, 3], R: [3, 3, 4], S: [4, 5, 6], SR: [6, 8, 10] };
 function ensureSeals() {
-  if (!S.seals) {
+  // Save cũ: S.seals là số Hổ Phù (number), không phải object Ấn — phải quy đổi
+  if (!S.seals || typeof S.seals !== 'object') {
     S.seals = { dong: (S.dans || 0), bac: 0, vang: 0 }; // quy đổi Đan cũ thành Ấn Đồng
   }
+  if (typeof S.seals.dong !== 'number') S.seals.dong = 0;
+  if (typeof S.seals.bac !== 'number') S.seals.bac = 0;
+  if (typeof S.seals.vang !== 'number') S.seals.vang = 0;
   return S.seals;
 }
 function sealSvg(i, size) {
