@@ -5670,7 +5670,7 @@ function chooseEventOption(idx) {
 function triggerNodeForStep() {
   const mp = MAPS[S.mapIdx];
   let nType = nodeTypeAt(mp, S.stepIdx);
-  B.enemies = []; B.projectiles = []; B.specialMode = null;
+  B.enemies = []; B.projectiles = []; B.ultQueue = []; B.ultBusyUntil = 0; B.enemyUltUntil = 0; B.specialMode = null;
   B.curEncounterType = nType;
 
   if (nType === 'camp') {
@@ -5687,7 +5687,7 @@ function triggerNodeForStep() {
 function spawnBattleUnits(nType, forcedHeroId) {
   const mp = MAPS[S.mapIdx];
   B.curEncounterType = nType;
-  B.enemies = []; B.projectiles = [];
+  B.enemies = []; B.projectiles = []; B.ultQueue = []; B.ultBusyUntil = 0; B.enemyUltUntil = 0;
 
   const lvBase = mp.lvMin + Math.floor((S.stepIdx / 29) * (mp.lvMax - mp.lvMin));
   const pool = mp.pool[S.weather] || mp.pool.day;
@@ -5780,7 +5780,7 @@ function startSpecialBattle(mode) {
   }
   switchTab('route');
   B.specialMode = mode; B.curEncounterType = 'boss';
-  B.enemies = []; B.projectiles = []; B.captureAnim = null;
+  B.enemies = []; B.projectiles = []; B.ultQueue = []; B.ultBusyUntil = 0; B.enemyUltUntil = 0; B.captureAnim = null;
   document.getElementById('eventOvl').classList.add('hidden');
   const avgLv = Math.max(5, Math.round(S.team.reduce((a, id) => a + (S.owned[id]?.lv || 1), 0) / 3));
 
@@ -6436,13 +6436,22 @@ function updateBattle(rawDt) {
 
   if (!aliveEnemies.length) { onVictoryEncounter(); return; }
 
+  // ULT xếp hàng xuất lần lượt từng tướng, không tung cùng lúc 3 tướng
+  if (!B.ultQueue) B.ultQueue = [];
+  for (const a of activeAllies) {
+    if (a.rage >= 100 && !B.ultQueue.includes(a)) B.ultQueue.push(a);
+  }
+  B.ultQueue = B.ultQueue.filter(a => !a.dead && a.rage >= 100);
+  if (B.ultQueue.length && aliveEnemies.length && B.time >= (B.ultBusyUntil || 0)) {
+    const a = B.ultQueue.shift();
+    castAllyRageSkill(a);
+    B.ultBusyUntil = B.time + (a.u.stage >= 2 ? 2.6 : 1.7);
+  }
+
   for (const a of activeAllies) {
     if (a.atkTimer > 0) { a.atkTimer -= dt; a.animRow = 2; } else a.animRow = 0;
     advanceAnim(a, dt);
     a.rage = Math.min(100, a.rage + 5 * dt * a.rageMul);
-
-    // ULT = skill mới nhất của bậc hiện tại, đầy nộ tự xuất (không cần bấm)
-    if (a.rage >= 100 && aliveEnemies.length) { castAllyRageSkill(a); continue; }
 
     a.atkCd -= dt * a.spd * (a.fxSpdMul || 1) / (a.fxSlowMul || 1);
     if (a.atkCd <= 0 && aliveEnemies.length) {
@@ -6493,7 +6502,9 @@ function updateBattle(rawDt) {
     // ULT của quái = skill mới nhất theo bậc cấp, tự xuất theo nhịp:
     // tinh anh/boss đánh lan cả đội, quái thường dồn 1 tướng
     e.skillCd = (e.skillCd === undefined ? 6 : e.skillCd) - dt;
+    if (e.skillCd <= 0 && activeAllies.length && B.time < (B.enemyUltUntil || 0)) { e.skillCd = 0.8; continue; }
     if (e.skillCd <= 0 && activeAllies.length) {
+      B.enemyUltUntil = B.time + 1.4;
       e.skillCd = (e.isBoss ? 8 : 9) * (e.skillIntervalMul || 1);
       e.animRow = 2; e.frame = 0; e.atkTimer = 0.7; e.lungeX = -20;
       const eUltSlot = e.isBeastBoss ? (e.phase >= 2 ? 4 : 3) : ULT_SLOT[stageForLv(e.lv)];
