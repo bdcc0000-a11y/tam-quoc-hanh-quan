@@ -848,6 +848,18 @@
     .nav-list { padding-top: 4px; }
     .nav-btn { height: 40px; }
   }
+
+  .tree-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .tree-col{display:flex;flex-direction:column;align-items:center}
+  .tree-col-head{font-size:12px;font-weight:900;color:#fde047;text-align:center;margin-bottom:6px;text-shadow:0 1px 4px #000}
+  .tree-node{width:40px;height:40px;border-radius:50%;border:3px solid #475569;background:radial-gradient(circle at 35% 30%,#334155,#0f172a);font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;flex:none;padding:0;color:#fff}
+  .tree-node.learned{border-color:#facc15;background:radial-gradient(circle at 35% 30%,#b45309,#78350f);box-shadow:0 0 12px rgba(250,204,21,.65)}
+  .tree-node.avail{border-color:#4ade80;box-shadow:0 0 10px rgba(74,222,128,.55)}
+  .tree-node.locked{opacity:.42;filter:grayscale(.7)}
+  .tree-node.sel{outline:3px solid #38bdf8;outline-offset:2px}
+  .tree-node.cap{width:46px;height:46px;font-size:22px}
+  .tree-link{width:4px;height:8px;background:#475569;border-radius:2px;flex:none}
+  .tree-link.on{background:#facc15;box-shadow:0 0 6px rgba(250,204,21,.8)}
 </style>
 </head>
 <body data-tab="route">
@@ -1098,6 +1110,21 @@
     </div>
     <div class="hs-btns" id="hmActions" style="grid-template-columns:repeat(3,1fr)"></div>
     <div class="skill-detail-list" id="hmSkills"></div>
+  </div>
+</div>
+
+
+<div class="modal-ovl hidden" id="treeModal">
+  <div class="modal-box" style="max-width:560px;max-height:94dvh;overflow-y:auto">
+    <div class="sp-head">
+      <div>
+        <div class="sp-title" id="treeTitle">🌳 Cây Kỹ Năng</div>
+        <div class="sp-sub" id="treeSub"></div>
+      </div>
+      <button class="sbtn" id="btnCloseTree">Đóng</button>
+    </div>
+    <div class="tree-cols" id="treeCols"></div>
+    <div id="treeDetail" style="margin-top:10px;background:rgba(15,23,42,.85);border:1px solid #475569;border-radius:12px;padding:10px"></div>
   </div>
 </div>
 
@@ -5462,17 +5489,19 @@ function getHeroCombatStats(id) {
   const rc = ROLE_CFG[def.role];
   const tc = TIER_CFG[def.tier];
   const syns = getTeamSynergies();
-  let atkMul = tc.statMul * (1 + S.upgrades.atk * 0.15 + u.stage * 0.34 + B.mapBuffs.atk);
-  let hpMul  = tc.statMul * (1 + S.upgrades.hp * 0.18 + u.stage * 0.32);
-  let rageMul = 1;
+  const tb = treeBonus(id);
+  let atkMul = tc.statMul * (1 + S.upgrades.atk * 0.15 + u.stage * 0.34 + B.mapBuffs.atk + tb.atk/100);
+  let hpMul  = tc.statMul * (1 + S.upgrades.hp * 0.18 + u.stage * 0.32 + tb.hp/100);
+  let rageMul = 1 + tb.rage/100;
   for (const sy of syns) { atkMul += sy.atk; hpMul += sy.hp; rageMul += sy.rage; }
   const lvScale = 1 + (u.lv - 1) * 0.16;
   return {
     maxHp: Math.round(rc.hp * lvScale * hpMul * 1.45),
     atk: Math.round(rc.atk * lvScale * atkMul),
-    def: Math.round(rc.def * tc.statMul * (1 + (u.lv - 1) * 0.09) * (1 + u.stage * 0.18)),
-    spd: rc.spd,
-    crit: 0.20 + B.mapBuffs.crit + tc.rank * 0.03,
+    def: Math.round(rc.def * tc.statMul * (1 + (u.lv - 1) * 0.09) * (1 + u.stage * 0.18) * (1 + tb.def/100)),
+    spd: rc.spd * (1 + tb.spd/100),
+    crit: Math.min(0.75, 0.20 + B.mapBuffs.crit + tc.rank * 0.03 + tb.crit/100),
+    treeSkill: tb.skill, treeUlt: tb.ult, treeSteal: tb.steal, treeShield: tb.shield,
     rageMul
   };
 }
@@ -5671,6 +5700,8 @@ function syncAlliesFromTeam(preserveHp = true) {
       x: slots[idx].x, y: slots[idx].y,
       hp: Math.round(st.maxHp * hpRatio),
       maxHp: st.maxHp, atk: st.atk, defStat: st.def, spd: st.spd, crit: st.crit, rageMul: st.rageMul,
+      treeSkill: st.treeSkill || 0, treeUlt: st.treeUlt || 0, treeSteal: st.treeSteal || 0,
+      shieldHp: Math.round(st.maxHp * (st.treeShield || 0) / 100),
       rage: prev ? Math.min(100, prev.rage) : (22 + idx * 12),
       atkCd: 0.4 + idx * 0.25,
       skillCd: 2.2 + idx * 0.9,
@@ -6174,7 +6205,7 @@ function castTacticalSkill(a, slotIdx) {
   a.lungeX = slotIdx % 2 === 0 ? 22 : 12;
 
   const mults = [1.45, 1.75, 2.05, 2.45, 3.0]; // S1..S5 khi thành đòn đánh thường
-  const dmgRaw = a.atk * mults[slotIdx];
+  const dmgRaw = a.atk * mults[slotIdx] * (1 + (a.treeSkill || 0)/100);
   const isAoe = slotIdx >= 2; // S3 & S4 (unlocked at Bậc II) hit ALL enemies!
 
   if (isAoe) {
@@ -6213,7 +6244,7 @@ function castAllyRageSkill(a) {
   if (stg === 0) {
     const sk2 = a.def.skills[1];
     a.animRow = 2; a.frame = 0; a.atkTimer = 0.78;
-    for (const e of alive) hitUnit(a, e, a.atk * 1.95, a.def.c2, true);
+    for (const e of alive) hitUnit(a, e, a.atk * 1.95 * (1 + (a.treeUlt || 0)/100), a.def.c2, true);
     if (HEALER_IDS.has(a.id)) healTeamByHealer(a, 0.14);
     applySkillFx(a, 1, true, 'ally');
     B.skillFx.push({ kind: 'aura', sx: a.x, sy: a.y, tx: tgt.x, ty: tgt.y, c1: a.def.c1, c2: a.def.c2, t: 0, dur: 0.7 });
@@ -6227,7 +6258,7 @@ function castAllyRageSkill(a) {
   if (stg === 1) {
     const sk4 = a.def.skills[3];
     a.animRow = 2; a.frame = 0; a.atkTimer = 0.85;
-    for (const e of alive) hitUnit(a, e, a.atk * 2.85, a.def.c2, true);
+    for (const e of alive) hitUnit(a, e, a.atk * 2.85 * (1 + (a.treeUlt || 0)/100), a.def.c2, true);
     applySkillFx(a, 3, true, 'ally');
     B.skillFx.push({ kind: 'cross', sx: a.x, sy: a.y, tx: tgt.x, ty: tgt.y, c1: a.def.c1, c2: a.def.c2, t: 0, dur: 0.8 });
     B.popups.push({ x: a.x, y: a.y - 78, text: `💠 S4: ${sk4.name}!`, col: '#38bdf8', big: true, t: 0, dur: 1.1 });
@@ -6240,7 +6271,7 @@ function castAllyRageSkill(a) {
   a.animRow = 2; a.frame = 0; a.atkTimer = 1.08;
   const isGod = stg >= 3;
   const sk = a.def.skills[isGod ? 5 : 4];
-  const dmgTotal = Math.round(a.atk * (isGod ? 6.4 : 3.9));
+  const dmgTotal = Math.round(a.atk * (isGod ? 6.4 : 3.9) * (1 + (a.treeUlt || 0)/100));
   applySkillFx(a, isGod ? 5 : 4, true, 'ally');
 
   setDialogue(`${isGod ? '★ THẦN KỸ S6' : '⚡ TUYỆT KỸ S5'} — [${a.def.tier}] ${a.def.name}: ${sk.name}!`);
@@ -6733,7 +6764,9 @@ function hitUnit(src, tgt, rawAtk, col, isAllyAttacking) {
   if (tgt.fxShieldMul) dmg *= tgt.fxShieldMul;
   dmg = Math.max(6, Math.round(dmg * (0.92 + Math.random() * 0.16)));
 
+  if (tgt.shieldHp > 0) { const absorbed = Math.min(tgt.shieldHp, dmg); tgt.shieldHp -= absorbed; dmg -= absorbed; }
   tgt.hp = Math.max(0, tgt.hp - dmg);
+  if (isAllyAttacking && src.treeSteal > 0 && !src.dead) src.hp = Math.min(src.maxHp, src.hp + Math.round(dmg * src.treeSteal / 100));
   tgt.hitFlash = 0.15;
   if (isAllyAttacking && tgt.rage !== undefined) tgt.rage = Math.min(100, tgt.rage + 8 * (tgt.rageMul || 1));
   if (!isAllyAttacking) {
@@ -7225,6 +7258,124 @@ function renderCanvas() {
 }
 
 /* ==================== 8. UI RENDERERS & HERO 6-SKILL INSPECTOR ==================== */
+
+/* ===== CÂY KỸ NĂNG SAU MAX BẬC: 3 nhánh × 10 nút = 30, nâng bằng Bạc ===== */
+const TREE_FX = {
+  atk:    { icon:'⚔️', val:4,   label:v=>`Công +${v}%` },
+  hp:     { icon:'❤️', val:5,   label:v=>`Máu +${v}%` },
+  def:    { icon:'🛡️', val:6,   label:v=>`Giáp +${v}%` },
+  crit:   { icon:'★',  val:2,   label:v=>`Bạo kích +${v}%` },
+  spd:    { icon:'💨', val:3,   label:v=>`Tốc đánh +${v}%` },
+  skill:  { icon:'🌀', val:6,   label:v=>`Sát thương Skill S1–S4 +${v}%` },
+  ult:    { icon:'🔥', val:8,   label:v=>`Sát thương Tuyệt Kỹ/Thần Kỹ +${v}%` },
+  rage:   { icon:'⚡', val:8,   label:v=>`Hồi Nộ +${v}%` },
+  steal:  { icon:'🩸', val:1.5, label:v=>`Hút máu +${v}% sát thương gây ra` },
+  shield: { icon:'🔰', val:6,   label:v=>`Khiên đầu trận +${v}% máu tối đa` }
+};
+const TREE_BRANCHES = [
+  { name:'⚔️ Công Kích', seq:['atk','crit','atk','skill','atk','crit','skill','atk','ult','capAtk'] },
+  { name:'🛡️ Sinh Tồn',  seq:['hp','def','hp','shield','hp','def','steal','hp','def','capHp'] },
+  { name:'🔥 Tuyệt Kỹ',  seq:['skill','rage','ult','spd','skill','rage','ult','skill','ult','capUlt'] }
+];
+const TREE_NAMES = {
+  atk:['Luyện Đao','Phá Giáp','Sát Khí','Trọng Kích','Vô Song','Đao Ý','Phá Quân','Thần Lực','Trảm Tướng'],
+  hp:['Thể Phách','Khí Huyết','Cân Cốt','Hộ Thể','Trường Sinh','Kim Cương Thân','Bất Khuất','Huyết Mạch','Thần Thể'],
+  def:['Thiết Giáp','Hộ Tâm','Kiên Thành','Ngự Thủ','Kim Chung','Thiết Bích','Bất Động','Hộ Quốc','Thần Giáp'],
+  crit:['Nhãn Lực','Sát Ý','Đoạn Mệnh','Khoái Kiếm','Truy Hồn','Đoạt Mệnh','Thiên Sát','Tuyệt Sát','Thần Nhãn'],
+  spd:['Khinh Công','Tật Phong','Phi Ảnh','Truy Phong','Vô Ảnh','Thần Hành','Tốc Chiến','Phi Thiên','Ảnh Vũ'],
+  skill:['Luyện Chiêu','Khí Kình','Phá Thức','Liên Hoàn','Vận Khí','Chiêu Ý','Phá Cảnh','Thần Chiêu','Vô Thức'],
+  ult:['Tụ Khí','Bộc Phát','Thiên Uy','Phá Thiên','Thần Uy','Diệt Thế','Hủy Diệt','Thiên Phạt','Thần Phạt'],
+  rage:['Nộ Khí','Chiến Ý','Huyết Nộ','Cuồng Nộ','Nộ Hỏa','Chiến Hồn','Bất Diệt Nộ','Thiên Nộ','Thần Nộ'],
+  steal:['Hấp Huyết','Đoạt Huyết','Huyết Thệ','Ma Huyết','Huyết Ma','Thôn Phệ','Huyết Giới','Ma Thần','Bất Tử'],
+  shield:['Hộ Thuẫn','Khí Thuẫn','Kim Thuẫn','Thiên Thuẫn','Thần Thuẫn','Hộ Quốc Thuẫn','Bất Phá','Thiên Cương','Thần Cương']
+};
+function treeHash(str){ let h=2166136261; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619);} return h>>>0; }
+function treeNodeOf(def, branch, tier){
+  // tier 0..9; mỗi tướng xáo nhẹ thứ tự hiệu ứng + tên theo hash riêng
+  const h = treeHash(def.id + '#' + branch);
+  const seq = TREE_BRANCHES[branch].seq.slice();
+  if (tier < 9 && (h >> tier) % 3 === 0) { const alt = ['atk','hp','skill','crit','rage','def'][(h >> (tier+4)) % 6]; if (branch!==1 || alt!=='atk') seq[tier] = alt; }
+  const key = seq[tier];
+  const cap = tier === 9;
+  if (key === 'capAtk') return { key, cap, icon:'👑', name:'Vô Song Thần Tướng', desc:'Công +12% • Tuyệt Kỹ/Thần Kỹ +20%', fx:[['atk',12],['ult',20]] };
+  if (key === 'capHp') return { key, cap, icon:'👑', name:'Bất Diệt Kim Thân', desc:'Máu +15% • Khiên đầu trận +18% máu tối đa • Hút máu +3%', fx:[['hp',15],['shield',18],['steal',3]] };
+  if (key === 'capUlt') return { key, cap, icon:'👑', name:'Thiên Mệnh Thần Kỹ', desc:'Tuyệt Kỹ/Thần Kỹ +25% • Hồi Nộ +20%', fx:[['ult',25],['rage',20]] };
+  const base = TREE_FX[key];
+  const val = Math.round(base.val * (1 + tier * 0.12) * 10) / 10;
+  const names = TREE_NAMES[key];
+  let name = names[(h + tier * 3) % names.length];
+  if (key === 'skill') name = def.skills[2 + (tier % 2)].name;
+  if (key === 'ult') name = def.skills[4 + (tier % 2)].name;
+  return { key, cap:false, icon:base.icon, name, desc:base.label(val), fx:[[key, val]] };
+}
+function treeCost(tier){ return Math.round(20000 * Math.pow(1.38, tier) / 500) * 500; }
+function treeLearned(u){ if (!Array.isArray(u.tree)) u.tree = []; return u.tree; }
+function treeBonus(id){
+  const def = ROSTER_BY_ID[id]; const u = S.owned[id];
+  const b = { atk:0, hp:0, def:0, crit:0, spd:0, skill:0, ult:0, rage:0, steal:0, shield:0, count:0 };
+  if (!def || !u || !Array.isArray(u.tree)) return b;
+  for (const idx of u.tree) {
+    const node = treeNodeOf(def, Math.floor(idx/10), idx%10);
+    for (const [k,v] of node.fx) b[k] += v;
+    b.count++;
+  }
+  return b;
+}
+let _treeHeroId = null, _treeSel = null;
+function openTreeModal(id){
+  _treeHeroId = id;
+  const def = ROSTER_BY_ID[id]; const u = S.owned[id];
+  if (!def || !u) return;
+  const learned = treeLearned(u);
+  document.getElementById('treeTitle').textContent = `🌳 Cây Kỹ Năng — ${def.name}`;
+  document.getElementById('treeSub').textContent = `Đã học ${learned.length}/30 • ${S.gold.toLocaleString('vi-VN')} 🪙 • chạm nút để nâng`;
+  const cols = document.getElementById('treeCols');
+  cols.innerHTML = TREE_BRANCHES.map((br, bi) => {
+    let html = `<div class="tree-col"><div class="tree-col-head">${br.name}</div>`;
+    for (let t = 0; t < 10; t++) {
+      const idx = bi*10 + t;
+      const node = treeNodeOf(def, bi, t);
+      const isLearned = learned.includes(idx);
+      const prevOk = t === 0 || learned.includes(idx - 1);
+      const cls = isLearned ? 'learned' : prevOk ? 'avail' : 'locked';
+      if (t > 0) html += `<div class="tree-link ${learned.includes(idx-1) ? 'on' : ''}"></div>`;
+      html += `<button class="tree-node ${cls} ${node.cap?'cap':''} ${_treeSel===idx?'sel':''}" data-tree="${idx}" title="${node.name}">${node.icon}</button>`;
+    }
+    return html + '</div>';
+  }).join('');
+  cols.querySelectorAll('[data-tree]').forEach(btn => btn.addEventListener('click', () => { _treeSel = +btn.dataset.tree; openTreeModal(id); }));
+  const det = document.getElementById('treeDetail');
+  if (_treeSel === null || _treeSel === undefined) {
+    det.innerHTML = '<div style="font-size:12px;color:#cbd5e1;text-align:center">Chạm một nút tròn để xem hiệu ứng và giá nâng. Nút viền xanh học được ngay, học từ trên xuống từng nhánh.</div>';
+  } else {
+    const bi = Math.floor(_treeSel/10), t = _treeSel%10;
+    const node = treeNodeOf(def, bi, t);
+    const isLearned = learned.includes(_treeSel);
+    const prevOk = t === 0 || learned.includes(_treeSel - 1);
+    const cost = treeCost(t);
+    det.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="tree-node ${isLearned?'learned':prevOk?'avail':'locked'} ${node.cap?'cap':''}">${node.icon}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:900;color:#fde047;font-size:14px">${node.name} <span style="color:#94a3b8;font-size:11px">• ${TREE_BRANCHES[bi].name} tầng ${t+1}</span></div>
+          <div style="font-size:12px;color:#e2e8f0">${node.desc}</div>
+        </div>
+        ${isLearned ? '<button class="sbtn" disabled>✓ Đã học</button>'
+          : !prevOk ? '<button class="sbtn" disabled>🔒 Học nút trên trước</button>'
+          : `<button class="sbtn gold" id="treeLearn" ${S.gold < cost ? 'disabled' : ''}>Nâng ${cost.toLocaleString('vi-VN')}🪙</button>`}
+      </div>`;
+    const lb = document.getElementById('treeLearn');
+    if (lb) lb.addEventListener('click', () => {
+      if (S.gold < cost || learned.includes(_treeSel)) return;
+      S.gold -= cost; learned.push(_treeSel);
+      if (V6 && S.soundOn) V6.audio.play('cutin', false);
+      syncAlliesFromTeam(true); syncTopBar(); saveGame(false);
+      openTreeModal(id);
+    });
+  }
+  document.getElementById('treeModal').classList.remove('hidden');
+}
+
 function openHeroModal(id) {
   const h = ROSTER_BY_ID[id];
   if (!h) return;
@@ -7279,7 +7430,7 @@ function openHeroModal(id) {
     act.innerHTML = `
       <div style="grid-column:1/-1;font-size:10.5px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Lv.${u.lv} • ❤️ <b>${st2.maxHp}</b> • ⚔️ <b>${st2.atk}</b> • 🛡️ <b>${st2.def}</b> • ✨ EXP ${u.exp}/${expForNextLv(u.lv)}${inT >= 0 ? ` • Vị trí #${inT + 1}` : ''}</div>
       <button class="sbtn green" id="hmLvUp" ${(S.gold < lvCost || u.lv >= 100) ? 'disabled' : ''}>${u.lv >= 100 ? '⬆ Cấp MAX' : `⬆ Cấp (${lvCost.toLocaleString('vi-VN')}🪙)`}</button>
-      <button class="sbtn gold" id="hmEvo" ${!canEvo ? 'disabled' : ''}>${u.stage >= 3 ? '★ MAX BẬC IV' : u.lv < evoReqLv ? `🔒 Biến Hình cần Lv${evoReqLv}` : `✨ Biến Hình (${ensureSeals()[evoSeal.key]}/${evoCost} ${evoSeal.name})`}</button>
+      <button class="sbtn gold" id="hmEvo" ${u.stage >= 3 ? '' : !canEvo ? 'disabled' : ''}>${u.stage >= 3 ? `🌳 Cây Kỹ Năng (${(u.tree||[]).length}/30)` : u.lv < evoReqLv ? `🔒 Biến Hình cần Lv${evoReqLv}` : `✨ Biến Hình (${ensureSeals()[evoSeal.key]}/${evoCost} ${evoSeal.name})`}</button>
       ${inT === 0 ? '<button class="sbtn" disabled>👑 Chủ Tướng</button>'
         : inT > 0 ? `<button class="sbtn" id="hmLead">👑 Đặt Chủ Tướng</button>`
         : `<button class="sbtn" id="hmSwap">⚔️ Vào đội #${(B.selectedSlot || 0) + 1}</button>`}`;
@@ -7297,6 +7448,7 @@ function openHeroModal(id) {
     });
     const evoBtn = document.getElementById('hmEvo');
     if (evoBtn) evoBtn.addEventListener('click', () => {
+      if (u.stage >= 3) { _treeSel = null; openTreeModal(id); return; }
       const cost = getEvoCost(id);
       const seal = evoSealOf(id);
       if (u.stage >= 3 || u.lv < EVO_REQ_LV[u.stage] || ensureSeals()[seal.key] < cost) return;
@@ -7655,7 +7807,8 @@ const openMapSelector = () => { renderMapModal(); document.getElementById('chapM
 document.getElementById('btnOpenChapters').addEventListener('click', openMapSelector);
 document.getElementById('btnTopMaps').addEventListener('click', openMapSelector);
 document.getElementById('btnCloseChap').addEventListener('click', () => document.getElementById('chapModal').classList.add('hidden'));
-document.getElementById('btnCloseHero').addEventListener('click', () => document.getElementById('heroModal').classList.add('hidden'));
+document.getElementById('btnCloseTree').addEventListener('click', () => { document.getElementById('treeModal').classList.add('hidden'); if (_treeHeroId) openHeroModal(_treeHeroId); });
+  document.getElementById('btnCloseHero').addEventListener('click', () => document.getElementById('heroModal').classList.add('hidden'));
 
 document.querySelectorAll('#eraFilterBar .fchip').forEach(b => b.addEventListener('click', () => {
   B.eraFilter = b.dataset.era;
