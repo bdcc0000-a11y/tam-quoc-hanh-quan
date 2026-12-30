@@ -5205,9 +5205,9 @@ function getStageAvatar(id, stageIdx, forceLoad = false) {
   const stg = Math.min(3, Math.max(0, stageIdx || 0));
   const cacheKey = `${id}_s${stg}`;
   if (STAGE_AVA_CACHE[cacheKey]) return STAGE_AVA_CACHE[cacheKey];
-  // Bậc I dùng THUMBS nhúng sẵn, không tải sheet; bậc II+ chỉ tải khi được yêu cầu
-  // (cuộn vào khung nhìn hoặc mở chi tiết) để mở Đồ Giám/Doanh Trại không giật sprite
-  if (stg === 0 || !forceLoad) return THUMBS[id] || '';
+  // Avatar cắt từ chính sheet ra trận của bậc hiện tại (THUMBS là hình dạng cuối,
+  // chỉ làm hình chờ). Chỉ tải sheet khi được yêu cầu (cuộn vào khung nhìn/mở chi tiết).
+  if (!forceLoad) return THUMBS[id] || '';
 
   const sheetKey = getIdleSheetKeyForStage(h, stg);
   const im = getSheetImg(sheetKey);
@@ -5255,11 +5255,11 @@ function observeLazyAvatars() {
   document.querySelectorAll('img[data-ava-lazy]').forEach(el => window._avaIO.observe(el));
 }
 
-function stageAvaImgHtml(id, stageIdx, alt, extraAttr = '') {
+function stageAvaImgHtml(id, stageIdx, alt, extraAttr = '', force = false) {
   const stg = Math.min(3, Math.max(0, stageIdx || 0));
   const key = `${id}_s${stg}`;
-  const src = getStageAvatar(id, stg);
-  const lazy = (stg >= 1 && !STAGE_AVA_CACHE[key]) ? ` data-ava-lazy="${id}:${stg}"` : '';
+  const src = getStageAvatar(id, stg, force);
+  const lazy = (!STAGE_AVA_CACHE[key]) ? ` data-ava-lazy="${id}:${stg}"` : '';
   if (lazy) { clearTimeout(_avaLazyTimer); _avaLazyTimer = setTimeout(observeLazyAvatars, 60); }
   return `<img src="${src}" data-ava-key="${key}"${lazy} alt="${alt}" loading="lazy" decoding="async" ${extraAttr}/>`;
 }
@@ -7427,7 +7427,7 @@ function renderPartyOverlay() {
       <div class="pmini tborder-${a.def.tier} ${rdy ? 'ult-rdy' : ''} ${a.dead ? 'ko' : ''} ${standby ? 'duel-standby' : ''}" data-pidx="${i}" title="[${a.def.tier}] ${a.def.name} • Bậc ${ROMAN[a.u.stage]} (Mở ${unl}/6 Skill) — Bấm khi đầy Nộ để tung ${ultTag}!">
         <span class="tbadge ${a.def.tier} pmini-tier">${a.def.tier}</span>
         <span class="pmini-ult-tag">${ultTag}</span>
-        ${stageAvaImgHtml(a.id, a.u.stage, a.def.name)}
+        ${stageAvaImgHtml(a.id, a.u.stage, a.def.name, '', true)}
         <div class="pmini-bars">
           <div class="pmini-lv">Lv.${a.u.lv} • ${ROMAN[a.u.stage]}</div>
           <div class="pb"><div class="pb-hp ${hpPct < 30 ? 'low' : ''}" style="width:${hpPct}%"></div></div>
