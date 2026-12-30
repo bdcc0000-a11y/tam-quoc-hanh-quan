@@ -910,6 +910,7 @@
         <span class="route-name" id="routeTitle">Map 1</span>
         <div class="nodes-track" id="nodesTrack"></div>
         <span class="route-cnt" id="routeCnt">1/30</span>
+        <button class="sbtn" id="btnFlee" style="display:none;padding:2px 10px;font-size:11px">🏃 Rút lui</button>
       </div>
 
       <!-- VIEW 1: SCENIC 3-GENERAL BATTLEFIELD -->
@@ -5609,14 +5610,14 @@ function startSealBoss(typeIdx) {
     if (isBeast) { beastImg(beast, false); beastImg(beast, true); } else preloadHero(hid, stg);
     const rc = ROLE_CFG[def.role], tc = TIER_CFG[def.tier];
     const lvS = 1 + (lv - 1) * 0.15, tierScale = 0.85 + tc.rank * 0.14;
-    const maxHp = Math.round(rc.hp * lvS * (isBeast ? 7.6 : 3.2) * tierScale);
+    const maxHp = Math.round(rc.hp * lvS * (isBeast ? 3.4 : 2.0) * tierScale);
     B.enemies.push({
       uid: 'seal_' + i, id: hid, def, lv, stage: stg,
       isBoss: isBeast, isMapBoss: isBeast, isBeastBoss: isBeast, beast: isBeast ? beast : null,
       phase: 1, godUsed: false,
       homeX: slots[i].x, homeY: slots[i].y, x: slots[i].x, y: slots[i].y,
       hp: maxHp, maxHp,
-      atk: Math.round(rc.atk * lvS * (isBeast ? 0.80 : 0.58) * tierScale),
+      atk: Math.round(rc.atk * lvS * (isBeast ? 0.62 : 0.50) * tierScale),
       defStat: Math.round(rc.def * tc.statMul * (1 + (lv - 1) * 0.09) * (1 + stg * 0.18) * 0.75),
       crit: 0.10 + tc.rank * 0.02, spd: rc.spd, rage: 20 + i * 15, rageMul: 1,
       atkCd: 0.75 + i * 0.35, skillCd: 5, skillCycle: 0,
@@ -5627,6 +5628,7 @@ function startSealBoss(typeIdx) {
   applyLeaderDebuffs();
   applyEnemyLeader();
   B.state = 'fighting';
+  document.getElementById('btnFlee').style.display = '';
 }
 
 function getEvoCost(id) {
@@ -6352,7 +6354,7 @@ function onVictoryEncounter() {
     grantRewards(200 + typeIdx * 150, Math.round(120 + mp.id * 30));
     saveGame(false);
     setDialogue(`🏯 HẠ BOSS FARM ẤN! Nhận +3 ${SEALS[typeIdx].name} (đang có ${S.seals[SEALS[typeIdx].key]})! Vào Hoạt Động farm tiếp hoặc hành quân tiếp.`);
-    B.specialMode = null; B.state = 'pause'; B.pauseTimer = 1.8; syncTopBar(); return;
+    B.specialMode = null; document.getElementById('btnFlee').style.display = 'none'; B.state = 'pause'; B.pauseTimer = 1.8; syncTopBar(); return;
   }
   if (B.specialMode === 'lubu') {
     ensureSeals().bac += 2;
@@ -6361,7 +6363,7 @@ function onVictoryEncounter() {
     grantRewards(800, lubuExp);
     saveGame(false);
     setDialogue(`🏆 ĐẠI THẮNG MA THẦN LỮ BỐ! +800 Bạc, +2 Ấn Bạch Ngân & +${lubuExp.toLocaleString('vi-VN')} EXP!`);
-    B.specialMode = null; B.state = 'pause'; B.pauseTimer = 1.8; return;
+    B.specialMode = null; document.getElementById('btnFlee').style.display = 'none'; B.state = 'pause'; B.pauseTimer = 1.8; return;
   }
   if (B.specialMode === 'gold') {
     S.actCd.gold = Date.now() + ACT_CD_MS.gold;
@@ -6369,7 +6371,7 @@ function onVictoryEncounter() {
     grantRewards(650, goldExp);
     saveGame(false);
     setDialogue(`💰 ĐÁNH TAN ĐOÀN LƯƠNG! +650 Bạc & +${goldExp.toLocaleString('vi-VN')} EXP cho cả 3 Tướng!`);
-    B.specialMode = null; B.state = 'pause'; B.pauseTimer = 1.6; return;
+    B.specialMode = null; document.getElementById('btnFlee').style.display = 'none'; B.state = 'pause'; B.pauseTimer = 1.6; return;
   }
 
   const nt = B.curEncounterType;
@@ -7625,6 +7627,13 @@ function switchTab(tab) {
 
 /* ==================== 9. EVENT WIRING & MAIN LOOP ==================== */
 document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+document.getElementById('btnFlee').addEventListener('click', () => {
+  if (!B.specialMode) return;
+  B.specialMode = null; B.enemies = []; B.projectiles = [];
+  document.getElementById('btnFlee').style.display = 'none';
+  setDialogue('🏃 Đã rút lui khỏi Hoạt Động, quay lại vị trí hành quân hiện tại.');
+  B.state = 'pause'; B.pauseTimer = 1.2; saveGame(false);
+});
 document.getElementById('btnProf').addEventListener('click', () => switchTab('dex'));
 
 const openMapSelector = () => { renderMapModal(); document.getElementById('chapModal').classList.remove('hidden'); };
