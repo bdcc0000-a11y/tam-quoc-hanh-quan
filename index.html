@@ -87,7 +87,8 @@
   }
   .cur-pill.gold { color: #fef08a; }
   .cur-pill.seal { color: #fca5a5; }
-  .cur-pill.pill-dan { color: #67e8f9; }
+  .seal-pill { padding: 2px 7px; font-size: 11px; gap: 3px; }
+  .seal-pill svg { vertical-align: -3px; }
   .cur-pill.map-cnt { color: #a7f3d0; cursor: pointer; }
   .cur-pill.map-cnt:hover { border-color: var(--green); }
 
@@ -863,7 +864,7 @@
       </div>
       <div class="cur-pill map-cnt" id="btnTopMaps" title="Mở Bản Đồ 30 Chiến Địa">🗺️ <span id="mapClearCnt">0/30 Map</span></div>
       <div class="cur-pill gold" title="Bạc / Ngân lượng">🪙 <span id="goldVal">2,500</span></div>
-      <div class="cur-pill pill-dan" title="Đột Phá Đan (Biến Hình mở khóa Skill 3, 4, 5, 6)">💎 <span id="danVal">3</span></div>
+      <div class="cur-pill seal-pill" title="Ấn Tiến Hóa: Thanh Đồng (Bậc II) • Bạch Ngân (Bậc III) • Hoàng Kim (Bậc IV)"><span data-seal-icon="0"></span><span id="sealDong">0</span><span data-seal-icon="1"></span><span id="sealBac">0</span><span data-seal-icon="2"></span><span id="sealVang">0</span></div>
     </div>
     <div class="hdr-right">
       <button class="ibtn on" id="btnSound" title="Bật/Tắt Âm Thanh">🔊</button>
@@ -997,14 +998,19 @@
         <div class="sp-head">
           <div>
             <div class="sp-title">🔥 HOẠT ĐỘNG &amp; CHIÊU MỘ TIER SR / S / R / N</div>
-            <div class="sp-sub">Khiêu chiến kiếm Bạc và Đột Phá Đan để Biến Hình mở ULT mới!</div>
+            <div class="sp-sub">Khiêu chiến kiếm Bạc và farm Ấn Tiến Hóa để Biến Hình!</div>
           </div>
         </div>
         <div class="act-grid">
           <div class="shop-card">
             <h4>👹 Khiêu Chiến Ma Thần Lữ Bố</h4>
-            <p>Đưa 3 tướng đấu trực diện Boss Siêu Cấp. Thắng thưởng <b>+800 Bạc &amp; +2 Đột Phá Đan</b> (Hồi 3 phút sau khi thắng).</p>
+            <p>Đưa 3 tướng đấu trực diện Boss Siêu Cấp. Thắng thưởng <b>+800 Bạc &amp; +2 Ấn Bạch Ngân</b> (Hồi 3 phút sau khi thắng).</p>
             <button class="sbtn gold" id="btnActLubu">⚔️ Vào Chiến Lữ Bố</button>
+          </div>
+          <div class="shop-card" style="grid-column:1/-1">
+            <h4>🏯 Map Boss — Farm Ấn Tiến Hóa</h4>
+            <p>Đánh Boss Thần Thú 2 phase, thắng chắc chắn nhận <b>3 Ấn</b> đúng loại. Tiến hóa Bậc II cần Ấn Thanh Đồng, Bậc III Ấn Bạch Ngân, Bậc IV Ấn Hoàng Kim. Farm không giới hạn lượt.</p>
+            <div id="sealBossCards" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
           </div>
           <div class="shop-card">
             <h4>💰 Phục Kích Đoàn Lương Hoàng Cân</h4>
@@ -1099,7 +1105,7 @@
     </div>
     <div id="cheatBox" style="display:none;flex-direction:column;gap:9px">
       <button class="sbtn green" id="btnUnlockAllChaps">🔓 Mở Khóa Toàn Bộ 30 Bản Đồ Ngay</button>
-      <button class="sbtn gold" id="btnGiftPack">🎁 Nhận Gói Test (+20,000 Bạc, +15 Đột Phá Đan)</button>
+      <button class="sbtn gold" id="btnGiftPack">🎁 Nhận Gói Test (+20,000 Bạc, +15 Ấn mỗi loại)</button>
       <button class="sbtn" id="btnJumpBoss">👑 Nhảy Tới Ải 30 (Trùm Bản Đồ Hiện Tại)</button>
       <button class="sbtn" id="btnUnlockAll80">🌟 Mở Khóa Thử Toàn Bộ 112 Tướng (Bậc I — Tự Biến Hình Test)</button>
     </div>
@@ -5536,16 +5542,107 @@ function grantTeamExpOnly(expGain) {
   }
 }
 
+// Ấn Tiến Hóa thay Đột Phá Đan: Đồng (Bậc II) / Bạc (Bậc III) / Vàng (Bậc IV)
+const SEALS = [
+  { key: 'dong', name: 'Ấn Thanh Đồng', char: '銅', c1: '#f59e0b', c2: '#b45309', dark: '#451a03', glow: 'rgba(245,158,11,0.55)' },
+  { key: 'bac',  name: 'Ấn Bạch Ngân',  char: '銀', c1: '#f8fafc', c2: '#94a3b8', dark: '#1e293b', glow: 'rgba(226,232,240,0.55)' },
+  { key: 'vang', name: 'Ấn Hoàng Kim',  char: '金', c1: '#fde047', c2: '#d97706', dark: '#451a03', glow: 'rgba(250,204,21,0.7)' }
+];
+const EVO_SEAL_QTY = { N: [2, 2, 3], R: [3, 3, 4], S: [4, 5, 6], SR: [6, 8, 10] };
+function ensureSeals() {
+  if (!S.seals) {
+    S.seals = { dong: (S.dans || 0), bac: 0, vang: 0 }; // quy đổi Đan cũ thành Ấn Đồng
+  }
+  return S.seals;
+}
+function sealSvg(i, size) {
+  const sd = SEALS[i], gid = 'sealG' + i + '_' + size;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" style="filter:drop-shadow(0 0 6px ${sd.glow})">
+    <defs><radialGradient id="${gid}" cx="38%" cy="32%" r="80%">
+      <stop offset="0%" stop-color="${sd.c1}"/><stop offset="55%" stop-color="${sd.c2}"/><stop offset="100%" stop-color="${sd.dark}"/>
+    </radialGradient></defs>
+    <circle cx="50" cy="50" r="47" fill="url(#${gid})" stroke="${sd.c1}" stroke-width="2.5"/>
+    <circle cx="50" cy="50" r="41" fill="none" stroke="${sd.dark}" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.75"/>
+    <circle cx="50" cy="50" r="34" fill="${sd.dark}" opacity="0.88" stroke="${sd.c1}" stroke-width="1.6"/>
+    <path d="M22 62 Q14 38 34 22 M78 62 Q86 38 66 22" fill="none" stroke="${sd.c1}" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="34" cy="22" r="3" fill="${sd.c1}"/><circle cx="66" cy="22" r="3" fill="${sd.c1}"/>
+    <text x="50" y="64" text-anchor="middle" font-size="36" font-weight="900" fill="${sd.c1}" style="font-family:serif">${sd.char}</text>
+    <path d="M34 78 L50 72 L66 78" fill="none" stroke="${sd.c1}" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
+}
+function paintSealIcons() {
+  document.querySelectorAll('[data-seal-icon]').forEach(el => { el.innerHTML = sealSvg(Number(el.dataset.sealIcon), 16); });
+}
+function renderSealBossCards() {
+  const box = document.getElementById('sealBossCards');
+  if (!box) return;
+  const avgLv = Math.max(5, Math.round(S.team.reduce((a, id) => a + (S.owned[id]?.lv || 1), 0) / 3));
+  box.innerHTML = SEALS.map((sd, i) => {
+    const beast = beastBossForMap(S.mapIdx + i * 8);
+    return `<div style="text-align:center;background:rgba(0,0,0,0.25);border:1px solid ${sd.c2};border-radius:10px;padding:8px 4px">
+      ${sealSvg(i, 54)}
+      <div style="font-size:11px;font-weight:900;color:${sd.c1}">${sd.name}</div>
+      <div style="font-size:10px;color:#cbd5e1">${beast.name}</div>
+      <div style="font-size:10px;color:#94a3b8">Boss Lv.${avgLv + i * 6} • Thưởng 3 Ấn</div>
+      <button class="sbtn gold" data-seal-boss="${i}" style="margin-top:5px;width:100%">⚔️ Farm Ấn</button>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('[data-seal-boss]').forEach(b => b.addEventListener('click', () => startSealBoss(Number(b.dataset.sealBoss))));
+}
+function startSealBoss(typeIdx) {
+  if (B.pendingEvent) { setDialogue('👑 Xử lý xong lựa chọn đang chờ trước đã!'); return; }
+  switchTab('route');
+  B.specialMode = 'seal' + typeIdx; B.curEncounterType = 'boss';
+  B.enemies = []; B.projectiles = []; B.ultQueue = []; B.ultBusyUntil = 0; B.enemyUltUntil = 0; B.captureAnim = null;
+  document.getElementById('eventOvl').classList.add('hidden');
+  const avgLv = Math.max(5, Math.round(S.team.reduce((a, id) => a + (S.owned[id]?.lv || 1), 0) / 3));
+  const beast = beastBossForMap(S.mapIdx + typeIdx * 8);
+  const bossLv = avgLv + typeIdx * 6;
+  const slots = [{ x: 528, y: 266 }, { x: 492, y: 298 }, { x: 562, y: 318 }];
+  const pool = MAPS[S.mapIdx].pool[S.weather] || MAPS[S.mapIdx].pool.day;
+  for (let i = 0; i < 3; i++) {
+    const isBeast = i === 1;
+    const hid = isBeast ? beast.id : pickWeightedHero(pool);
+    const def = isBeast ? beastDef(beast) : ROSTER_BY_ID[hid];
+    const lv = bossLv + (isBeast ? 2 : 0);
+    const stg = isBeast ? 3 : stageForLv(lv);
+    if (isBeast) { beastImg(beast, false); beastImg(beast, true); } else preloadHero(hid, stg);
+    const rc = ROLE_CFG[def.role], tc = TIER_CFG[def.tier];
+    const lvS = 1 + (lv - 1) * 0.15, tierScale = 0.85 + tc.rank * 0.14;
+    const maxHp = Math.round(rc.hp * lvS * (isBeast ? 7.6 : 3.2) * tierScale);
+    B.enemies.push({
+      uid: 'seal_' + i, id: hid, def, lv, stage: stg,
+      isBoss: isBeast, isMapBoss: isBeast, isBeastBoss: isBeast, beast: isBeast ? beast : null,
+      phase: 1, godUsed: false,
+      homeX: slots[i].x, homeY: slots[i].y, x: slots[i].x, y: slots[i].y,
+      hp: maxHp, maxHp,
+      atk: Math.round(rc.atk * lvS * (isBeast ? 0.80 : 0.58) * tierScale),
+      defStat: Math.round(rc.def * tc.statMul * (1 + (lv - 1) * 0.09) * (1 + stg * 0.18) * 0.75),
+      crit: 0.10 + tc.rank * 0.02, spd: rc.spd, rage: 20 + i * 15, rageMul: 1,
+      atkCd: 0.75 + i * 0.35, skillCd: 5, skillCycle: 0,
+      animRow: 0, frame: i * 4, frameTimer: 0, atkTimer: 0, lungeX: 0, hitFlash: 0, captured: false
+    });
+  }
+  setDialogue(`🏯 MAP BOSS FARM ẤN: ${beast.name} (Lv.${bossLv + 2}) giữ ${SEALS[typeIdx].name} — thắng nhận 3 ${SEALS[typeIdx].name}! Phase 1 Skill 1-4, dưới 50% máu vào Phase 2!`);
+  applyLeaderDebuffs();
+  applyEnemyLeader();
+  B.state = 'fighting';
+}
+
 function getEvoCost(id) {
   const def = ROSTER_BY_ID[id], u = S.owned[id];
   if (!def || !u || u.stage >= 3) return 999;
-  return TIER_CFG[def.tier].evoCost[u.stage] || 1;
+  return EVO_SEAL_QTY[def.tier][u.stage];
+}
+function evoSealOf(id) {
+  const u = S.owned[id];
+  return SEALS[Math.min(2, u ? u.stage : 0)];
 }
 
 function canAnyActiveEvolve() {
   return S.team.some(id => {
     const u = S.owned[id];
-    return u && u.stage < 3 && u.lv >= EVO_REQ_LV[u.stage] && S.dans >= getEvoCost(id);
+    return u && u.stage < 3 && u.lv >= EVO_REQ_LV[u.stage] && ensureSeals()[evoSealOf(id).key] >= getEvoCost(id);
   });
 }
 
@@ -5831,7 +5928,7 @@ function startSpecialBattle(mode) {
         atkCd: 0.7 + i * 0.3, animRow: 0, frame: 0, frameTimer: 0, atkTimer: 0, lungeX: 0, hitFlash: 0
       });
     });
-    setDialogue('👹 HOẠT ĐỘNG: Ma Thần Lữ Bố giáng lâm! Hạ gục nhận +800 Bạc & +2 Đột Phá Đan!');
+    setDialogue('👹 HOẠT ĐỘNG: Ma Thần Lữ Bố giáng lâm! Hạ gục nhận +800 Bạc & +2 Ấn Bạch Ngân!');
   } else {
     const goldIds = ['mitruc', 'taohong', 'chuthuong'];
     const slots = [{ x: 530, y: 268 }, { x: 492, y: 298 }, { x: 562, y: 318 }];
@@ -6209,6 +6306,7 @@ function claimIdleFarm() {
   const exp = expPer * battles;
   let dans = 0;
   for (let i = 0; i < battles; i++) if (Math.random() < 0.01) dans++;
+  if (dans) ensureSeals().dong += dans;
   // Thu phục idle: mỗi trận 1 lượt xét, tỉ lệ bằng 1/20 trận thật, tối đa 3 tướng
   const capMsgs = [];
   const pool = mp.pool[S.weather] || mp.pool.day;
@@ -6225,14 +6323,13 @@ function claimIdleFarm() {
       capMsgs.push(`✨ Trùng [${def.tier}] ${def.name} +1 cấp`);
     }
   }
-  S.dans += dans;
   grantRewards(gold, exp);
   const prevState = B.state;
   const hrs = Math.floor(cappedSec / 3600), mins = Math.floor((cappedSec % 3600) / 60);
   const timeTxt = hrs > 0 ? `${hrs} giờ ${mins} phút` : `${mins} phút`;
   openEventCard({
     icon: '⏰', title: `Đội Tự Farm ${timeTxt}`,
-    desc: `Trong lúc anh vắng mặt, đội tự farm ${battles} trận quanh Ải ${S.stepIdx + 1}/30 Map ${mp.id} (không qua ải/map, máu giữ nguyên): +${gold.toLocaleString('vi-VN')} Bạc, +${exp.toLocaleString('vi-VN')} EXP${dans ? `, +${dans} Đột Phá Đan` : ''}.${capMsgs.length ? ' ' + capMsgs.join(' • ') + '.' : ''}`,
+    desc: `Trong lúc anh vắng mặt, đội tự farm ${battles} trận quanh Ải ${S.stepIdx + 1}/30 Map ${mp.id} (không qua ải/map, máu giữ nguyên): +${gold.toLocaleString('vi-VN')} Bạc, +${exp.toLocaleString('vi-VN')} EXP${dans ? `, +${dans} Ấn Thanh Đồng` : ''}.${capMsgs.length ? ' ' + capMsgs.join(' • ') + '.' : ''}`,
     choices: [{
       label: '✅ Nhận & Chơi Tiếp', sub: `Tiếp tục đúng Ải ${S.stepIdx + 1}/30 Map ${mp.id}`, tag: 'IDLE',
       run: () => {
@@ -6249,13 +6346,21 @@ function claimIdleFarm() {
 
 function onVictoryEncounter() {
   const mp = MAPS[S.mapIdx];
+  if (B.specialMode && B.specialMode.startsWith('seal')) {
+    const typeIdx = Number(B.specialMode.slice(4));
+    ensureSeals()[SEALS[typeIdx].key] += 3;
+    grantRewards(200 + typeIdx * 150, Math.round(120 + mp.id * 30));
+    saveGame(false);
+    setDialogue(`🏯 HẠ BOSS FARM ẤN! Nhận +3 ${SEALS[typeIdx].name} (đang có ${S.seals[SEALS[typeIdx].key]})! Vào Hoạt Động farm tiếp hoặc hành quân tiếp.`);
+    B.specialMode = null; B.state = 'pause'; B.pauseTimer = 1.8; syncTopBar(); return;
+  }
   if (B.specialMode === 'lubu') {
-    S.dans += 2;
+    ensureSeals().bac += 2;
     S.actCd.lubu = Date.now() + ACT_CD_MS.lubu;
     const lubuExp = Math.round(280 + mp.id * 65);
     grantRewards(800, lubuExp);
     saveGame(false);
-    setDialogue(`🏆 ĐẠI THẮNG MA THẦN LỮ BỐ! +800 Bạc, +2 Đột Phá Đan & +${lubuExp.toLocaleString('vi-VN')} EXP!`);
+    setDialogue(`🏆 ĐẠI THẮNG MA THẦN LỮ BỐ! +800 Bạc, +2 Ấn Bạch Ngân & +${lubuExp.toLocaleString('vi-VN')} EXP!`);
     B.specialMode = null; B.state = 'pause'; B.pauseTimer = 1.8; return;
   }
   if (B.specialMode === 'gold') {
@@ -6277,17 +6382,17 @@ function onVictoryEncounter() {
   let extraMsg = '';
   let unlockedNext = false;
   if (nt === 'boss') {
-    S.dans += 2;
+    ensureSeals().vang += 2;
     S.clearedMaps[mp.id] = true;
     if (S.mapIdx >= S.unlockedMap && S.unlockedMap < MAPS.length - 1) {
       S.unlockedMap = S.mapIdx + 1;
       unlockedNext = true;
       extraMsg = ` 🔓 MỞ KHÓA MAP ${S.unlockedMap + 1}: ${MAPS[S.unlockedMap].name}!`;
     }
-    extraMsg += ' (+2 💎 Đột Phá Đan)';
+    extraMsg += ' (+2 Ấn Hoàng Kim)';
     resetMapBuffs();
   } else if (nt === 'elite') {
-    if (Math.random() < 0.35) { S.dans += 1; extraMsg += ' (+1 💎 Đột Phá Đan)'; }
+    if (Math.random() < 0.35) { const sk = Math.random() < 0.5 ? 'dong' : 'bac'; ensureSeals()[sk] += 1; extraMsg += ` (+1 ${sk === 'dong' ? 'Ấn Thanh Đồng' : 'Ấn Bạch Ngân'})`; }
     // Thắng tinh anh nhận 1 buff ngẫu nhiên suốt map (thay buff từ ô sự kiện cũ)
     const buffs = [
       () => { B.mapBuffs.atk = Math.min(0.40, B.mapBuffs.atk + 0.08); return '+8% Công'; },
@@ -6296,7 +6401,7 @@ function onVictoryEncounter() {
     ];
     extraMsg += ` (🔥 Buff Map: ${buffs[Math.floor(Math.random() * buffs.length)]()})`;
   } else {
-    if (Math.random() < 0.12) { S.dans += 1; extraMsg += ' (+1 💎 Đột Phá Đan)'; }
+    if (Math.random() < 0.12) { ensureSeals().dong += 1; extraMsg += ' (+1 Ấn Thanh Đồng)'; }
   }
 
   const capMsgs = rollCaptures(nt);
@@ -6338,7 +6443,7 @@ function onVictoryEncounter() {
     openEventCard({
       icon: '👑',
       title: `🏆 CHINH PHỤC MAP ${mp.id}: ${mp.name}!`,
-      desc: `Nhận +${goldGain.toLocaleString('vi-VN')} Bạc, +${expGain.toLocaleString('vi-VN')} EXP, +2 💎 Đột Phá Đan! Chọn hướng hành quân tiếp theo:`,
+      desc: `Nhận +${goldGain.toLocaleString('vi-VN')} Bạc, +${expGain.toLocaleString('vi-VN')} EXP, +2 Ấn Hoàng Kim! Chọn hướng hành quân tiếp theo:`,
       autoPick: 0,
       choices
     });
@@ -7148,13 +7253,14 @@ function openHeroModal(id) {
     const lvCost = 160 + u.lv * 70;
     const evoCost = getEvoCost(id);
     const evoReqLv = u.stage < 3 ? EVO_REQ_LV[u.stage] : 0;
-    const canEvo = u.stage < 3 && u.lv >= evoReqLv && S.dans >= evoCost;
+    const evoSeal = evoSealOf(id);
+    const canEvo = u.stage < 3 && u.lv >= evoReqLv && ensureSeals()[evoSeal.key] >= evoCost;
     const inT = S.team.indexOf(id);
     const st2 = getHeroCombatStats(id);
     act.innerHTML = `
       <div style="grid-column:1/-1;font-size:10.5px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Lv.${u.lv} • ❤️ <b>${st2.maxHp}</b> • ⚔️ <b>${st2.atk}</b> • 🛡️ <b>${st2.def}</b> • ✨ EXP ${u.exp}/${expForNextLv(u.lv)}${inT >= 0 ? ` • Vị trí #${inT + 1}` : ''}</div>
       <button class="sbtn green" id="hmLvUp" ${(S.gold < lvCost || u.lv >= 199) ? 'disabled' : ''}>${u.lv >= 199 ? '⬆ Cấp MAX' : `⬆ Cấp (${lvCost.toLocaleString('vi-VN')}🪙)`}</button>
-      <button class="sbtn gold" id="hmEvo" ${!canEvo ? 'disabled' : ''}>${u.stage >= 3 ? '★ MAX BẬC IV' : u.lv < evoReqLv ? `🔒 Biến Hình cần Lv${evoReqLv}` : `✨ Biến Hình (${evoCost}💎)`}</button>
+      <button class="sbtn gold" id="hmEvo" ${!canEvo ? 'disabled' : ''}>${u.stage >= 3 ? '★ MAX BẬC IV' : u.lv < evoReqLv ? `🔒 Biến Hình cần Lv${evoReqLv}` : `✨ Biến Hình (${ensureSeals()[evoSeal.key]}/${evoCost} ${evoSeal.name})`}</button>
       ${inT === 0 ? '<button class="sbtn" disabled>👑 Chủ Tướng</button>'
         : inT > 0 ? `<button class="sbtn" id="hmLead">👑 Đặt Chủ Tướng</button>`
         : `<button class="sbtn" id="hmSwap">⚔️ Vào đội #${(B.selectedSlot || 0) + 1}</button>`}`;
@@ -7173,8 +7279,9 @@ function openHeroModal(id) {
     const evoBtn = document.getElementById('hmEvo');
     if (evoBtn) evoBtn.addEventListener('click', () => {
       const cost = getEvoCost(id);
-      if (u.stage >= 3 || u.lv < EVO_REQ_LV[u.stage] || S.dans < cost) return;
-      S.dans -= cost; u.stage++;
+      const seal = evoSealOf(id);
+      if (u.stage >= 3 || u.lv < EVO_REQ_LV[u.stage] || ensureSeals()[seal.key] < cost) return;
+      S.seals[seal.key] -= cost; u.stage++;
       const unlockedMsg = u.stage === 1 ? 'Skill 3 & Skill 4!' : u.stage === 2 ? `Tuyệt Kỹ S5: ${h.skills[4].name}!` : `★ Thần Kỹ S6: ${h.skills[5].name}!`;
       if (V6 && S.soundOn) V6.audio.play('cutin', true);
       setDialogue(`✨ BIẾN HÌNH THÀNH CÔNG! [${h.tier}] ${h.name} lên Bậc ${ROMAN[u.stage]} (${h.stages[u.stage].name}) — Đã mở khóa ${unlockedMsg}`);
@@ -7210,7 +7317,11 @@ function syncTopBar() {
   document.getElementById('navDexBadge').textContent = ownedN;
   document.getElementById('mapClearCnt').textContent = `${Object.keys(S.clearedMaps).length}/30 Map`;
   document.getElementById('goldVal').textContent = S.gold.toLocaleString('vi-VN');
-  document.getElementById('danVal').textContent = S.dans;
+  const seals = ensureSeals();
+  if (!window._sealIconsPainted) { paintSealIcons(); window._sealIconsPainted = true; }
+  document.getElementById('sealDong').textContent = seals.dong;
+  document.getElementById('sealBac').textContent = seals.bac;
+  document.getElementById('sealVang').textContent = seals.vang;
   syncEvoBadge();
 }
 
@@ -7509,7 +7620,7 @@ function switchTab(tab) {
   if (tab === 'team') renderTeamView();
   if (tab === 'dex') renderDexView();
   if (tab === 'enc') renderRightEncounters();
-  if (tab === 'act') updateActivityUI();
+  if (tab === 'act') { updateActivityUI(); renderSealBossCards(); }
 }
 
 /* ==================== 9. EVENT WIRING & MAIN LOOP ==================== */
@@ -7563,9 +7674,9 @@ document.getElementById('btnUnlockAllChaps').addEventListener('click', () => {
   saveGame(false);
 });
 document.getElementById('btnGiftPack').addEventListener('click', () => {
-  S.gold += 20000; S.dans += 15;
+  S.gold += 20000; ensureSeals().dong += 15; S.seals.bac += 15; S.seals.vang += 15;
   document.getElementById('setModal').classList.add('hidden');
-  syncTopBar(); setDialogue('🎁 Nhận Gói Test (+20,000 Bạc, +15 Đột Phá Đan)!');
+  syncTopBar(); setDialogue('🎁 Nhận Gói Test (+20,000 Bạc, +15 Ấn mỗi loại)!');
   saveGame(false);
 });
 document.getElementById('btnJumpBoss').addEventListener('click', () => {
@@ -7579,10 +7690,10 @@ document.getElementById('btnJumpBoss').addEventListener('click', () => {
 });
 document.getElementById('btnUnlockAll80').addEventListener('click', () => {
   for (const h of ROSTER) if (!S.owned[h.id]) S.owned[h.id] = { lv: 10, exp: 0, stage: 0 };
-  S.dans += 30;
+  ensureSeals().dong += 30; S.seals.bac += 30; S.seals.vang += 30;
   document.getElementById('setModal').classList.add('hidden');
   syncTopBar(); renderRightEncounters();
-  setDialogue(`🌟 Sandbox: Mở khóa toàn bộ ${ROSTER.length} Tướng (Bậc I) + 30 Đột Phá Đan để tự tay test Biến Hình mở Skill!`);
+  setDialogue(`🌟 Sandbox: Mở khóa toàn bộ ${ROSTER.length} Tướng (Bậc I) + 30 Ấn mỗi loại để tự tay test Biến Hình mở Skill!`);
   saveGame(false);
 });
 document.getElementById('btnResetSave').addEventListener('click', () => {
