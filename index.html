@@ -424,6 +424,20 @@
   .sbtn:disabled { opacity: 0.4; cursor: not-allowed; }
 
   .box-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 6px; }
+  /* Đổi team gọn: 3 vị trí 1 hàng dính trên cùng, doanh trại ô nhỏ nhiều cột */
+  .team-sticky { position: sticky; top: -9px; z-index: 5; background: var(--panel, #10162a); padding: 4px 0 6px; display: flex; flex-direction: column; gap: 6px; }
+  .slot-mini { background: #14192c; border: 1.5px solid #34436e; border-radius: 11px; padding: 6px 4px 5px; text-align: center; cursor: pointer; position: relative; min-width: 0; }
+  .slot-mini.selected-slot { border-color: #38bdf8; box-shadow: 0 0 0 1.5px #38bdf8, 0 0 12px rgba(56,189,248,0.35); background: rgba(56,189,248,0.10); }
+  .slot-mini img { width: 46px; height: 46px; image-rendering: pixelated; object-fit: contain; }
+  .slot-mini .sm-name { font-size: 11px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot-mini .sm-meta { font-size: 9.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot-mini .sm-pos { position: absolute; top: 3px; left: 4px; font-size: 9px; font-weight: 900; color: #facc15; }
+  .slot-mini .sm-hp { height: 4px; border-radius: 2px; background: #1e293b; margin-top: 3px; overflow: hidden; }
+  .slot-mini .sm-hp i { display: block; height: 100%; background: #34d399; }
+  .slot-detail { background: rgba(0,0,0,0.25); border: 1px solid #2b365a; border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px; }
+  .slot-detail .sd-line { font-size: 10.5px; color: #cbd5e1; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .slot-detail .hs-btns { grid-template-columns: repeat(4, 1fr); }
+  #barracksGrid { grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); }
   .bcard {
     background: #14192c; border: 1.5px solid #2b365a; border-radius: 10px;
     padding: 8px 5px 6px; text-align: center; cursor: pointer;
@@ -762,8 +776,22 @@
     .sub-panel { padding: 9px; gap: 8px; border-radius: 11px; overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1; min-height: 0; }
     .sp-title { font-size: 13.5px; }
     .sp-sub { font-size: 10.5px; }
-    .active3-grid, .chap-grid, .act-grid { grid-template-columns: 1fr; gap: 7px; }
+    .chap-grid, .act-grid { grid-template-columns: 1fr; gap: 7px; }
+    .active3-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
     .box-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+    #barracksGrid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+    #barracksGrid .bcard { padding: 5px 2px 4px; border-radius: 8px; }
+    #barracksGrid .bcard img { width: 36px; height: 36px; margin-top: 7px; }
+    #barracksGrid .bcard .bn { font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    #barracksGrid .bcard .bs { font-size: 8.5px; white-space: nowrap; }
+    #barracksGrid .bfac { display: none; }
+    .slot-detail .hs-btns { grid-template-columns: repeat(4, 1fr); }
+    .slot-detail .sbtn { font-size: 9.5px; padding: 5px 2px; min-height: 32px; }
+    #view-team .sp-sub, #btnHealAll { display: none; }
+    #view-team .sp-title { font-size: 12.5px; white-space: nowrap; }
+    .filter-bar { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .filter-bar::-webkit-scrollbar { display: none; }
+    .fchip { flex: none; }
     .bcard { padding: 7px 4px 5px; }
     .bcard img { width: 40px; height: 40px; }
     .bcard .bn { font-size: 10.5px; }
@@ -928,15 +956,24 @@
           </div>
           <button class="sbtn green" id="btnHealAll">⛺ Máu chỉ hồi ở Lều Trại / tướng heal</button>
         </div>
-        <div class="active3-grid" id="active3Grid"></div>
-        <div class="sp-head" style="margin-top:4px">
-          <div class="sp-title" style="font-size:13.5px">📦 Doanh Trại (<span id="ownedCntLbl">3</span>/112) — <span id="slotTargetHint" style="color:#38bdf8">Đang chọn thay Vị trí #1</span></div>
+        <div class="team-sticky">
+          <div class="active3-grid" id="active3Grid"></div>
+          <div class="slot-detail" id="slotDetail"></div>
+          <div class="sp-head" style="border-bottom:none;padding-bottom:0">
+            <div class="sp-title" style="font-size:13px">📦 Doanh Trại (<span id="ownedCntLbl">3</span>/112) — <span id="slotTargetHint" style="color:#38bdf8">Bấm tướng để thay Vị trí #1</span></div>
+          </div>
           <div class="filter-bar" id="teamFilterBar">
             <button class="fchip active" data-tt="all">Mọi Tier</button>
             <button class="fchip" data-tt="SR">SR</button>
             <button class="fchip" data-tt="S">S</button>
             <button class="fchip" data-tt="R">R</button>
             <button class="fchip" data-tt="N">N</button>
+            <button class="fchip" data-tf="all">Mọi phe</button>
+            <button class="fchip" data-tf="shu">Thục</button>
+            <button class="fchip" data-tf="wei">Ngụy</button>
+            <button class="fchip" data-tf="wu">Ngô</button>
+            <button class="fchip" data-tf="qun">Quần</button>
+            <button class="fchip" id="teamSortBtn">⇅ Tier</button>
           </div>
         </div>
         <div class="box-grid" id="barracksGrid"></div>
@@ -5418,7 +5455,7 @@ const B = {
   time: 0,
   weatherTimer: 0,
   activeTab: 'route',
-  teamTierFilter: 'all',
+  teamTierFilter: 'all', teamFacFilter: 'all', teamSort: 'tier',
   dexTierFilter: 'all',
   eraFilter: 'all',
   selectedSlot: 0,
@@ -7043,71 +7080,59 @@ function renderRightEncounters() {
 
 function renderTeamView() {
   const g3 = document.getElementById('active3Grid');
+  // 3 vị trí gọn 1 hàng: bấm vị trí nào thì tướng bấm ở Doanh Trại thay vào vị trí đó
   g3.innerHTML = S.team.map((id, idx) => {
-    const h = ROSTER_BY_ID[id], u = S.owned[id], st = getHeroCombatStats(id);
-    const lvCost = 90 + u.lv * 35;
-    const evoCost = getEvoCost(id);
-    const evoReqLv = u.stage < 3 ? EVO_REQ_LV[u.stage] : 0;
-    const canEvo = u.stage < 3 && u.lv >= evoReqLv && S.dans >= evoCost;
-    const unlCnt = unlockedSkillCount(u.stage);
-
-    const skHtml = h.skills.map((sk, si) => {
-      const req = requiredStageForSkill(si);
-      const isUnl = u.stage >= req;
-      return `<div class="sk-chip ${isUnl ? (si >= 4 ? 'ult-sk' : '') : 'locked'}" data-insp="${id}" title="${sk.name}: ${sk.desc}">${isUnl ? `✓ S${si + 1}` : `🔒 S${si + 1}(B${ROMAN[req]})`} ${sk.name.split(' ').slice(0, 2).join(' ')}</div>`;
-    }).join('');
-
+    const h = ROSTER_BY_ID[id], u = S.owned[id];
+    const hpPct = Math.round((S.hpState && S.hpState[id] != null ? S.hpState[id] : 1) * 100);
     const isSel = B.selectedSlot === idx;
     return `
-      <div class="hero-slot-card tborder-${h.tier} ${isSel ? 'selected-slot' : ''}">
-        <div class="slot-bar">
-          <button class="slot-pill ${isSel ? 'active' : ''}" data-selslot="${idx}">
-            ${isSel ? `✓ Đang chọn thay #${idx + 1}` : `Chọn thay Vị trí #${idx + 1}`}
-          </button>
-          ${idx === 0
-            ? '<span style="font-size:10px;font-weight:900;color:#facc15">👑 Chủ Tướng (1v1)</span>'
-            : `<button class="slot-lead-btn" data-makelead="${idx}">👑 Đặt Chủ Tướng</button>`}
-        </div>
-        <div class="hs-top">
-          <div class="hs-ava tborder-${h.tier}" data-insp="${id}" title="Bấm xem chi tiết 6 Skill">${stageAvaImgHtml(id, u.stage, h.name)}</div>
-          <div style="min-width:0;flex:1">
-            <div class="hs-name"><span class="tbadge ${h.tier}">${h.tier}</span>${h.name} <span style="color:#facc15">Bậc ${ROMAN[u.stage]}</span></div>
-            <div class="hs-meta">Vị trí #${idx + 1} • Lv.${u.lv} • Mở <b>${unlCnt}/6</b> Skill</div>
-            <div class="hs-meta">${ROLE_CFG[h.role].icon} ${ROLE_CFG[h.role].label} • ${ELEM_CFG[h.elem].icon} ${ELEM_CFG[h.elem].name} • ${h.stages[u.stage].name}</div>
-          </div>
-        </div>
-        <div class="hs-stats">
-          <span>❤️ HP: <b>${st.maxHp}</b></span>
-          <span>⚔️ Công: <b>${st.atk}</b></span>
-          <span>🛡️ Giáp: <b>${st.def}</b></span>
-          <span>✨ EXP: <b>${u.exp}/${expForNextLv(u.lv)}</b></span>
-        </div>
-        <div class="sk-strip">${skHtml}</div>
-        <div class="hs-btns">
-          <button class="sbtn green" data-lvup="${id}" ${(S.gold < lvCost || u.lv >= 199) ? 'disabled' : ''}>${u.lv >= 199 ? '⬆ Cấp MAX' : `⬆ Cấp (${lvCost.toLocaleString('vi-VN')}🪙)`}</button>
-          <button class="sbtn gold" data-evo="${id}" ${!canEvo ? 'disabled' : ''}>${u.stage >= 3 ? '★ MAX BẬC IV' : u.lv < evoReqLv ? `🔒 Biến Hình Bậc ${ROMAN[u.stage + 1]} cần Lv${evoReqLv} (đang Lv${u.lv})` : `✨ Biến Hình (${evoCost}💎) • ${EVO_UNLOCK_TEXT[u.stage]}`}</button>
-        </div>
+      <div class="slot-mini tborder-${h.tier} ${isSel ? 'selected-slot' : ''}" data-selslot="${idx}">
+        <span class="sm-pos">${idx === 0 ? '👑#1' : '#' + (idx + 1)}</span>
+        <span class="btop-r"><span class="tbadge ${h.tier}">${h.tier}</span></span>
+        ${stageAvaImgHtml(id, u.stage, h.name)}
+        <div class="sm-name">${h.name}</div>
+        <div class="sm-meta">Lv.${u.lv} • Bậc ${ROMAN[u.stage]} • ${unlockedSkillCount(u.stage)}/6 Sk</div>
+        <div class="sm-hp"><i style="width:${hpPct}%;${hpPct <= 0 ? 'background:#ef4444' : hpPct < 35 ? 'background:#f59e0b' : ''}"></i></div>
       </div>`;
   }).join('');
-
-  const slotHint = document.getElementById('slotTargetHint');
-  if (slotHint) {
-    const curDef = ROSTER_BY_ID[S.team[B.selectedSlot]];
-    slotHint.textContent = `Bấm tướng để thay vào Vị trí #${B.selectedSlot + 1} (${curDef ? curDef.name : ''})`;
-  }
-  g3.querySelectorAll('[data-selslot]').forEach(b => b.addEventListener('click', () => {
-    B.selectedSlot = Number(b.dataset.selslot);
+  g3.querySelectorAll('[data-selslot]').forEach(c => c.addEventListener('click', () => {
+    B.selectedSlot = Number(c.dataset.selslot);
     renderTeamView();
   }));
-  g3.querySelectorAll('[data-makelead]').forEach(b => b.addEventListener('click', () => {
+
+  // Thanh chi tiết của vị trí đang chọn: chỉ số, skill, nâng cấp/biến hình
+  const selIdx = Math.max(0, Math.min(2, B.selectedSlot || 0));
+  const selId = S.team[selIdx], sh = ROSTER_BY_ID[selId], su = S.owned[selId], st = getHeroCombatStats(selId);
+  const lvCost = 90 + su.lv * 35;
+  const evoCost = getEvoCost(selId);
+  const evoReqLv = su.stage < 3 ? EVO_REQ_LV[su.stage] : 0;
+  const canEvo = su.stage < 3 && su.lv >= evoReqLv && S.dans >= evoCost;
+  const skHtml = sh.skills.map((sk, si) => {
+    const req = requiredStageForSkill(si);
+    const isUnl = su.stage >= req;
+    return `<div class="sk-chip ${isUnl ? (si >= 4 ? 'ult-sk' : '') : 'locked'}" data-insp="${selId}" title="${sk.name}: ${sk.desc}">${isUnl ? `✓ S${si + 1}` : `🔒 S${si + 1}(B${ROMAN[req]})`} ${sk.name.split(' ').slice(0, 2).join(' ')}</div>`;
+  }).join('');
+  const sd = document.getElementById('slotDetail');
+  sd.innerHTML = `
+    <div class="sd-line"><b style="color:#fff">#${selIdx + 1} ${sh.name}</b><span>${ROLE_CFG[sh.role].icon} ${ROLE_CFG[sh.role].label} • ${ELEM_CFG[sh.elem].icon} ${ELEM_CFG[sh.elem].name} • ${sh.stages[su.stage].name}</span>
+    <span>❤️ <b>${st.maxHp}</b></span><span>⚔️ <b>${st.atk}</b></span><span>🛡️ <b>${st.def}</b></span><span>✨ EXP ${su.exp}/${expForNextLv(su.lv)}</span></div>
+    <div class="sk-strip" style="grid-template-columns:repeat(3,minmax(0,1fr))">${skHtml}</div>
+    <div class="hs-btns">
+      <button class="sbtn green" data-lvup="${selId}" ${(S.gold < lvCost || su.lv >= 199) ? 'disabled' : ''}>${su.lv >= 199 ? '⬆ Cấp MAX' : `⬆ Cấp (${lvCost.toLocaleString('vi-VN')}🪙)`}</button>
+      <button class="sbtn gold" data-evo="${selId}" ${!canEvo ? 'disabled' : ''}>${su.stage >= 3 ? '★ MAX BẬC IV' : su.lv < evoReqLv ? `🔒 Biến Hình Bậc ${ROMAN[su.stage + 1]} cần Lv${evoReqLv} (đang Lv${su.lv})` : `✨ Biến Hình (${evoCost}💎)`}</button>
+      ${selIdx === 0 ? '<button class="sbtn" disabled>👑 Chủ Tướng</button>' : `<button class="sbtn" data-makelead="${selIdx}">👑 Đặt Chủ Tướng</button>`}
+      <button class="sbtn" data-insp="${selId}">📖 Chi tiết 6 Skill</button>
+    </div>`;
+  sd.querySelectorAll('[data-insp]').forEach(el => el.addEventListener('click', () => openHeroModal(el.dataset.insp)));
+  sd.querySelectorAll('[data-makelead]').forEach(b => b.addEventListener('click', () => {
     const idx = Number(b.dataset.makelead);
     if (idx > 0 && idx < S.team.length) {
       const tmp = S.team[0]; S.team[0] = S.team[idx]; S.team[idx] = tmp;
+      B.selectedSlot = 0;
       syncAlliesFromTeam(true); syncTopBar(); renderTeamView(); saveGame(false);
     }
   }));
-  g3.querySelectorAll('[data-insp]').forEach(el => el.addEventListener('click', () => openHeroModal(el.dataset.insp)));
-  g3.querySelectorAll('[data-lvup]').forEach(b => b.addEventListener('click', () => {
+  sd.querySelectorAll('[data-lvup]').forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.lvup, u = S.owned[id], cost = 90 + u.lv * 35;
     if (u.lv >= 199 || S.gold < cost) return;
     const prevLv = u.lv, oldSt = getHeroCombatStats(id);
@@ -7118,7 +7143,7 @@ function renderTeamView() {
     if (allyObj) triggerLevelUpFx(allyObj, prevLv, u.lv, newSt.maxHp - oldSt.maxHp, newSt.atk - oldSt.atk, newSt.def - oldSt.def);
     syncTopBar(); renderTeamView(); saveGame(false);
   }));
-  g3.querySelectorAll('[data-evo]').forEach(b => b.addEventListener('click', () => {
+  sd.querySelectorAll('[data-evo]').forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.evo, u = S.owned[id], cost = getEvoCost(id);
     if (u.stage >= 3 || u.lv < EVO_REQ_LV[u.stage] || S.dans < cost) return;
     S.dans -= cost; u.stage++;
@@ -7129,9 +7154,22 @@ function renderTeamView() {
     syncAlliesFromTeam(false); syncTopBar(); renderTeamView(); saveGame(false);
   }));
 
+  const slotHint = document.getElementById('slotTargetHint');
+  if (slotHint) slotHint.textContent = `Bấm tướng để thay #${selIdx + 1} (${sh.name})`;
+
+  // Doanh Trại: lọc tier + phe, sắp theo Tier / Lv / Sức mạnh, tướng trong đội luôn lên đầu
+  const power = id => { const c = getHeroCombatStats(id); return c.atk * 3 + c.maxHp / 6 + c.def * 2; };
   const ownedIds = Object.keys(S.owned)
-    .filter(id => B.teamTierFilter === 'all' || ROSTER_BY_ID[id].tier === B.teamTierFilter)
-    .sort((a, b) => TIER_CFG[ROSTER_BY_ID[b].tier].rank - TIER_CFG[ROSTER_BY_ID[a].tier].rank);
+    .filter(id => (B.teamTierFilter === 'all' || ROSTER_BY_ID[id].tier === B.teamTierFilter)
+      && (B.teamFacFilter === 'all' || ROSTER_BY_ID[id].faction === B.teamFacFilter))
+    .sort((a, b) => {
+      const inA = S.team.includes(a) ? 0 : 1, inB = S.team.includes(b) ? 0 : 1;
+      if (inA !== inB) return inA - inB;
+      if (B.teamSort === 'lv') return S.owned[b].lv - S.owned[a].lv;
+      if (B.teamSort === 'power') return power(b) - power(a);
+      return TIER_CFG[ROSTER_BY_ID[b].tier].rank - TIER_CFG[ROSTER_BY_ID[a].tier].rank
+        || S.owned[b].lv - S.owned[a].lv;
+    });
   document.getElementById('ownedCntLbl').textContent = Object.keys(S.owned).length;
   const bg = document.getElementById('barracksGrid');
   bg.innerHTML = ownedIds.map(id => {
@@ -7142,13 +7180,13 @@ function renderTeamView() {
         ${inT >= 0 ? `<span class="btop-r">#${inT + 1}</span>` : ''}
         ${stageAvaImgHtml(id, u.stage, h.name)}
         <div class="bn">${h.name}</div>
-        <div class="bs">Lv.${u.lv} • B${ROMAN[u.stage]} (${unlockedSkillCount(u.stage)}/6 Sk)</div>
+        <div class="bs">Lv.${u.lv} • B${ROMAN[u.stage]}</div>
       </div>`;
-  }).join('');
+  }).join('') || '<div style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:11px;padding:10px">Không có tướng nào khớp bộ lọc</div>';
 
   bg.querySelectorAll('[data-swap]').forEach(c => c.addEventListener('click', () => {
     const id = c.dataset.swap;
-    if (S.team.includes(id)) { openHeroModal(id); return; }
+    if (S.team.includes(id)) { B.selectedSlot = S.team.indexOf(id); renderTeamView(); return; }
     const slot = Math.max(0, Math.min(2, B.selectedSlot || 0));
     S.team[slot] = id;
     syncAlliesFromTeam(false); syncTopBar(); renderTeamView(); saveGame(false);
@@ -7324,11 +7362,21 @@ document.getElementById('btnHealAll').addEventListener('click', () => {
 document.getElementById('btnActLubu').addEventListener('click', () => startSpecialBattle('lubu'));
 document.getElementById('btnActGold').addEventListener('click', () => startSpecialBattle('gold'));
 
-document.querySelectorAll('#teamFilterBar .fchip').forEach(b => b.addEventListener('click', () => {
+document.querySelectorAll('#teamFilterBar [data-tt]').forEach(b => b.addEventListener('click', () => {
   B.teamTierFilter = b.dataset.tt;
-  document.querySelectorAll('#teamFilterBar .fchip').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('#teamFilterBar [data-tt]').forEach(x => x.classList.toggle('active', x === b));
   renderTeamView();
 }));
+document.querySelectorAll('#teamFilterBar [data-tf]').forEach(b => b.addEventListener('click', () => {
+  B.teamFacFilter = b.dataset.tf;
+  document.querySelectorAll('#teamFilterBar [data-tf]').forEach(x => x.classList.toggle('active', x === b));
+  renderTeamView();
+}));
+document.getElementById('teamSortBtn').addEventListener('click', () => {
+  B.teamSort = B.teamSort === 'tier' ? 'lv' : B.teamSort === 'lv' ? 'power' : 'tier';
+  document.getElementById('teamSortBtn').textContent = '⇅ ' + (B.teamSort === 'tier' ? 'Tier' : B.teamSort === 'lv' ? 'Lv' : 'Mạnh');
+  renderTeamView();
+});
 document.querySelectorAll('#dexFilterBar .fchip').forEach(b => b.addEventListener('click', () => {
   B.dexTierFilter = b.dataset.dt;
   document.querySelectorAll('#dexFilterBar .fchip').forEach(x => x.classList.toggle('active', x === b));
