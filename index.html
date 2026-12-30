@@ -5395,7 +5395,7 @@ const SYNERGIES = [
 /* ==================== 3. PERSISTENT SAVE STATE (STARTER = 3 TƯỚNG N, BẬC I!) ==================== */
 const SAVE_KEY = 'tq_30map_tier_srrn_v6';
 const LEGACY_SAVE_KEY = 'tq_30map_tier_srrn_v5';
-const ACT_CD_MS = { lubu: 180000, gold: 120000 }; // 3 phút Lữ Bố, 2 phút Đoàn Lương
+const ACT_CD_MS = { lubu: 900000, gold: 900000, seal: 900000 }; // mỗi ải Boss 15 phút đánh 1 lần
 
 function defaultSave() {
   return {
@@ -5421,7 +5421,7 @@ function defaultSave() {
     },
     upgrades: { atk: 0, hp: 0 },
     mapBuffs: { atk: 0, crit: 0, shield: 0, goldMul: 0 },
-    actCd: { lubu: 0, gold: 0 },
+    actCd: { lubu: 0, gold: 0, seal: 0 },
     actLv: { lubu: 1, gold: 1, seal: 1 },
     gacha: { pityS: 0, pitySR: 0, total: 0 },
     clearedMaps: {},
@@ -5439,7 +5439,7 @@ try {
       S = Object.assign(defaultSave(), parsed);
       S.upgrades = Object.assign({ atk: 0, hp: 0 }, parsed.upgrades || {});
       S.mapBuffs = Object.assign({ atk: 0, crit: 0, shield: 0, goldMul: 0 }, parsed.mapBuffs || {});
-      S.actCd = Object.assign({ lubu: 0, gold: 0 }, parsed.actCd || {});
+      S.actCd = Object.assign({ lubu: 0, gold: 0, seal: 0 }, parsed.actCd || {});
       S.actLv = Object.assign({ lubu: 1, gold: 1, seal: 1 }, parsed.actLv || {});
       S.gacha = Object.assign({ pityS: 0, pitySR: 0, total: 0 }, parsed.gacha || {});
       S.mapIdx = Math.max(0, Math.min(29, S.mapIdx || 0));
@@ -5628,6 +5628,14 @@ function renderSealBossCards() {
   if (info) info.innerHTML = `<b>Lv.${actLevel('seal')}/10</b><br>3 ải • rớt Ấn`;
 }
 function startSealBoss(stageIdx = 0) {
+  if (stageIdx === 0) {
+    const rem = ((S.actCd && S.actCd.seal) || 0) - Date.now();
+    if (rem > 0) {
+      const sec = Math.ceil(rem / 1000);
+      setDialogue(`⏳ Boss Ấn đang hồi! 15 phút đánh 1 lần, quay lại sau ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}.`);
+      return;
+    }
+  }
   if (B.pendingEvent) {
     switchTab('route');
     document.getElementById('eventOvl').classList.remove('hidden');
@@ -6419,6 +6427,8 @@ function onVictoryEncounter() {
       B.specialMode = null; B.state = 'pause'; B.pauseTimer = 1.8; return;
     }
     if (sealLv < 10) S.actLv.seal = sealLv + 1;
+    if (!S.actCd) S.actCd = { lubu:0, gold:0, seal:0 };
+    S.actCd.seal = Date.now() + ACT_CD_MS.seal;
     saveGame(false);
     setDialogue(`🏯 THẮNG BOSS ẤN Lv.${sealLv}! Rớt ${dropTxt}!${sealLv < 10 ? ` Lần sau đánh Lv.${sealLv+1}, Ấn rớt nhiều và xịn hơn.` : ' Đã MAX Lv.10!'}`);
     showMapTransition(`🚩 HÀNH QUÂN MAP ${mp.id}`, mp.name);
@@ -7749,6 +7759,12 @@ function updateActivityUI() {
     const rem = ((S.actCd && S.actCd.gold) || 0) - now;
     bG.disabled = rem > 0;
     bG.textContent = rem > 0 ? `⏳ ${fmtCd(rem)}` : '🪙 Đánh';
+  }
+  const bS = document.getElementById('btnActSeal');
+  if (bS) {
+    const rem = ((S.actCd && S.actCd.seal) || 0) - now;
+    bS.disabled = rem > 0;
+    bS.textContent = rem > 0 ? `⏳ ${fmtCd(rem)}` : '⚔️ Đánh';
   }
 }
 
