@@ -5717,22 +5717,24 @@ function spawnBattleUnits(nType, forcedHeroId) {
     if (isBeast) { beastImg(beast, false); beastImg(beast, true); } else preloadHero(hid, stg);
     const rc = ROLE_CFG[def.role];
     // Máu quái dày hơn hẳn để trận kéo dài, có qua lại chiêu thức thay vì chết nhanh
-    const mult = (nType === 'boss' && i === 1) ? 8.4
-      : nType === 'boss' ? 3.6
-      : (nType === 'elite' && i === 1) ? 6.0
-      : nType === 'elite' ? 3.7
-      : nType === 'hidden' ? 3.9 : 3.9;
+    const mult = (nType === 'boss' && i === 1) ? 7.6
+      : nType === 'boss' ? 3.2
+      : (nType === 'elite' && i === 1) ? 5.4
+      : nType === 'elite' ? 3.3
+      : nType === 'hidden' ? 3.5 : 3.5;
     const lvS = 1 + (lv - 1) * 0.15;
     const tierScale = 0.85 + tc.rank * 0.14;
     const maxHp = Math.round(rc.hp * lvS * mult * tierScale);
-    const atk = Math.round(rc.atk * lvS * (nType === 'boss' ? 0.90 : nType === 'elite' ? 0.70 : nType === 'hidden' ? 0.72 : 0.66) * tierScale);
+    const atk = Math.round(rc.atk * lvS * (nType === 'boss' ? 0.80 : nType === 'elite' ? 0.62 : nType === 'hidden' ? 0.64 : 0.58) * tierScale);
     const slot = count === 1 ? slots[1] : slots[i];
     B.enemies.push({
       uid: 'e_' + i + '_' + Date.now(),
       id: hid, def, lv, stage: stg,
       isBoss: isBossUnit, isMapBoss: nType === 'boss' && i === 1,
       homeX: slot.x, homeY: slot.y, x: slot.x, y: slot.y,
-      hp: maxHp, maxHp, atk, defStat: Math.round(rc.def * lvS * 0.62),
+      hp: maxHp, maxHp, atk,
+      defStat: Math.round(rc.def * tc.statMul * (1 + (lv - 1) * 0.09) * (1 + stg * 0.18) * 0.75),
+      crit: 0.10 + tc.rank * 0.02, spd: rc.spd, rage: 20 + i * 15, rageMul: 1,
       atkCd: 0.75 + i * 0.35, skillCd: 4.5 + i * 1.8 + Math.random() * 1.5, skillCycle: 0,
       isBeastBoss: isBeast, beast, phase: 1, godUsed: false,
       animRow: 0, frame: i * 4, frameTimer: 0, atkTimer: 0, lungeX: 0, hitFlash: 0, captured: false
@@ -5750,6 +5752,7 @@ function spawnBattleUnits(nType, forcedHeroId) {
     ? `👑 BOSS ẢI 30: ${lead.def.name} (Lv.${lead.lv}) — PHASE 1: chỉ Skill 1-4, hạ xuống 50% máu nó vào PHASE 2 mở Skill 5!`
     : `${tagMap[nType] || '🌿'}: [${lead.def.tier}] ${lead.def.name} (Lv.${lead.lv})${extraTxt}${unowned ? ` [Chưa có [${unowned.def.tier}] ${unowned.def.name}!]` : ''}`);
   applyLeaderDebuffs();
+  applyEnemyLeader();
   B.state = 'fighting';
   renderPartyOverlay();
 }
@@ -5764,6 +5767,35 @@ function applyLeaderDebuffs() {
     }
   }
 }
+
+function applyEnemyLeader() {
+  const leader = B.enemies.find(e => e.isBoss) || B.enemies[0];
+  B.enemyLeaderRegen = 0; B.enemyLeaderDot = 0;
+  if (!leader) return;
+  const ls = leaderSkillOf(leader.def);
+  B.enemyLeaderName = ls.name;
+  for (const fx of ls.effects) {
+    if (fx.key === 'buffRegen') B.enemyLeaderRegen = fx.val / 100;
+    if (fx.key === 'debDot') B.enemyLeaderDot = fx.val / 100;
+    for (const e of B.enemies) {
+      if (fx.key === 'buffAtk') e.atk = Math.round(e.atk * (1 + fx.val / 100));
+      else if (fx.key === 'buffHp') { e.maxHp = Math.round(e.maxHp * (1 + fx.val / 100)); e.hp = e.maxHp; }
+      else if (fx.key === 'buffDef') e.defStat = Math.round(e.defStat * (1 + fx.val / 100));
+      else if (fx.key === 'buffCrit') e.crit = Math.min(0.6, (e.crit || 0.1) + fx.val / 100);
+      else if (fx.key === 'buffRage') e.rageMul = (e.rageMul || 1) * (1 + fx.val / 100);
+      else if (fx.key === 'buffShield') e.dmgTakenMul = (e.dmgTakenMul || 1) * (1 - fx.val / 100);
+      else if (fx.key === 'buffSpd') e.spd = (e.spd || 1) * (1 + fx.val / 100);
+    }
+    for (const a of B.allies) {
+      if (fx.key === 'debAtk') { a.fxAtkMul = (a.fxAtkMul || 1) * (1 - fx.val / 100); a.fxAtkUntil = 1e9; }
+      else if (fx.key === 'debDef') { a.fxDefMul = (a.fxDefMul || 1) * (1 - fx.val / 100); a.fxDefUntil = 1e9; }
+      else if (fx.key === 'debSpd') { a.fxSlowMul = (a.fxSlowMul || 1) * (1 + fx.val / 100); a.fxSlowUntil = 1e9; }
+      else if (fx.key === 'debSkill') a.rageMul = (a.rageMul || 1) * (1 - fx.val / 100);
+    }
+  }
+  setDialogue(getDialogueText() + ` 👑 Nội tại địch [${leader.def.name}]: ${ls.name} — ${ls.desc}.`);
+}
+function getDialogueText() { const el = document.getElementById('dlgText'); return el ? el.textContent : ''; }
 
 function startSpecialBattle(mode) {
   if (B.pendingEvent) {
@@ -5816,6 +5848,7 @@ function startSpecialBattle(mode) {
     setDialogue('💰 HOẠT ĐỘNG: Đoàn Lương Hoàng Cân! Hạ gục nhận +650 Bạc & EXP lớn!');
   }
   applyLeaderDebuffs();
+  applyEnemyLeader();
   B.state = 'fighting';
 }
 
@@ -6328,12 +6361,14 @@ function updateBattle(rawDt) {
   const dt = Math.min(0.05, rawDt) * S.speed;
   tickSkillFx(dt);
   // Skill Chủ Tướng: hồi máu đội / độc địch theo giây
-  if (B.state === 'fighting' && (B.leaderRegen || B.leaderDot)) {
+  if (B.state === 'fighting' && (B.leaderRegen || B.leaderDot || B.enemyLeaderRegen || B.enemyLeaderDot)) {
     B.leaderTick = (B.leaderTick || 0) + dt;
     if (B.leaderTick >= 1) {
       B.leaderTick -= 1;
       if (B.leaderRegen) for (const a of B.allies) if (!a.dead) a.hp = Math.min(a.maxHp, a.hp + a.maxHp * B.leaderRegen);
       if (B.leaderDot) for (const e of B.enemies) if (e.hp > 0) e.hp = Math.max(1, e.hp - e.maxHp * B.leaderDot);
+      if (B.enemyLeaderRegen) for (const e of B.enemies) if (e.hp > 0) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * B.enemyLeaderRegen);
+      if (B.enemyLeaderDot) for (const a of B.allies) if (!a.dead) a.hp = Math.max(1, a.hp - a.maxHp * B.enemyLeaderDot);
     }
   }
   B.time += dt;
@@ -6499,12 +6534,12 @@ function updateBattle(rawDt) {
       continue;
     }
 
-    // ULT của quái = skill mới nhất theo bậc cấp, tự xuất theo nhịp:
+    // ULT của địch = skill mới nhất theo bậc, đầy nộ tự xuất như tướng mình:
     // tinh anh/boss đánh lan cả đội, quái thường dồn 1 tướng
-    e.skillCd = (e.skillCd === undefined ? 6 : e.skillCd) - dt;
-    if (e.skillCd <= 0 && activeAllies.length && B.time < (B.enemyUltUntil || 0)) { e.skillCd = 0.8; continue; }
-    if (e.skillCd <= 0 && activeAllies.length) {
+    e.rage = Math.min(100, (e.rage || 0) + (e.isBoss ? 8 : 6.5) * dt * (e.rageMul || 1));
+    if (e.rage >= 100 && activeAllies.length && B.time >= (B.enemyUltUntil || 0)) {
       B.enemyUltUntil = B.time + 1.4;
+      e.rage = 0;
       e.skillCd = (e.isBoss ? 8 : 9) * (e.skillIntervalMul || 1);
       e.animRow = 2; e.frame = 0; e.atkTimer = 0.7; e.lungeX = -20;
       const eUltSlot = e.isBeastBoss ? (e.phase >= 2 ? 4 : 3) : ULT_SLOT[stageForLv(e.lv)];
@@ -6524,7 +6559,8 @@ function updateBattle(rawDt) {
 
     e.atkCd -= dt;
     if (e.atkCd <= 0 && activeAllies.length) {
-      e.atkCd = (e.isBoss ? 1.65 : 2.0) * (e.atkIntervalMul || 1) * (e.fxSlowMul || 1) / (e.fxSpdMul || 1); e.animRow = 2; e.frame = 0; e.atkTimer = 0.55;
+      e.atkCd = (e.isBoss ? 1.9 : 2.3) / (e.spd || 1.15) * (e.atkIntervalMul || 1) * (e.fxSlowMul || 1) / (e.fxSpdMul || 1);
+      e.rage = Math.min(100, (e.rage || 0) + 10 * (e.rageMul || 1)); e.animRow = 2; e.frame = 0; e.atkTimer = 0.55;
       const tank = activeAllies.find(x => x.def.role === 'tank');
       const tgt = (tank && Math.random() < 0.55) ? tank : activeAllies[Math.floor(Math.random() * activeAllies.length)];
       // Đánh thường của quái: 30% tự xuất 1 skill cũ
@@ -6560,16 +6596,17 @@ function updateBattle(rawDt) {
 }
 
 function hitUnit(src, tgt, rawAtk, col, isAllyAttacking) {
-  const isCrit = isAllyAttacking && Math.random() < ((src.crit || 0.22) + (src.fxCritAdd || 0));
+  const isCrit = Math.random() < ((src.crit !== undefined ? src.crit : 0.22) + (src.fxCritAdd || 0));
   let dmg = rawAtk * (src.fxAtkMul || 1) * (100 / (100 + (tgt.defStat || 10) * (tgt.fxDefMul || 1)));
   if (isCrit) dmg *= 1.55;
   if (!isAllyAttacking && B.mapBuffs.shield > 0) dmg *= 0.75;
-  if (!isAllyAttacking && tgt.dmgTakenMul) dmg *= tgt.dmgTakenMul;
+  if (tgt.dmgTakenMul) dmg *= tgt.dmgTakenMul;
   if (tgt.fxShieldMul) dmg *= tgt.fxShieldMul;
   dmg = Math.max(6, Math.round(dmg * (0.92 + Math.random() * 0.16)));
 
   tgt.hp = Math.max(0, tgt.hp - dmg);
   tgt.hitFlash = 0.15;
+  if (isAllyAttacking && tgt.rage !== undefined) tgt.rage = Math.min(100, tgt.rage + 8 * (tgt.rageMul || 1));
   if (!isAllyAttacking) {
     tgt.rage = Math.min(100, tgt.rage + 8 * (tgt.rageMul || 1));
     if (tgt.hp <= 0) tgt.dead = true;
