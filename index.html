@@ -916,6 +916,10 @@
       <!-- VIEW 1: SCENIC 3-GENERAL BATTLEFIELD -->
       <div class="stage-wrap" id="view-route">
         <canvas id="battleCanvas" width="720" height="396"></canvas>
+        <div id="mapTrans" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;z-index:30;background:radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.15) 60%, transparent 80%)">
+          <div id="mapTransTitle" style="font-size:34px;font-weight:900;color:#fde047;text-shadow:0 2px 0 #92400e,0 0 24px rgba(250,204,21,0.8);letter-spacing:1px;text-align:center;padding:0 12px"></div>
+          <div id="mapTransSub" style="font-size:15px;font-weight:700;color:#fff;text-shadow:0 1px 6px #000;margin-top:4px;text-align:center;padding:0 12px"></div>
+        </div>
 
         <div class="time-pill" id="btnWeather" title="Ngày: Tướng N & R • Mưa: Tướng R & S • Đêm: Tướng S & SR!">
           <span id="weatherIco">☀️</span><span id="clockTxt">09:59</span>
@@ -1010,7 +1014,7 @@
           </div>
           <div class="shop-card" style="grid-column:1/-1">
             <h4>🏯 Map Boss — Farm Ấn Tiến Hóa</h4>
-            <p>Đánh Boss Thần Thú 2 phase, thắng chắc chắn nhận <b>3 Ấn</b> đúng loại. Tiến hóa Bậc II cần Ấn Thanh Đồng, Bậc III Ấn Bạch Ngân, Bậc IV Ấn Hoàng Kim. Farm không giới hạn lượt.</p>
+            <p>Đánh <b>3 ải</b>, mỗi ải 1 Boss Thần Thú 2 phase khác nhau, thắng mỗi ải nhận <b>1 Ấn</b> đúng loại (tổng 3 Ấn). Tiến hóa Bậc II cần Ấn Thanh Đồng, Bậc III Ấn Bạch Ngân, Bậc IV Ấn Hoàng Kim. Farm không giới hạn lượt.</p>
             <div id="sealBossCards" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
           </div>
           <div class="shop-card">
@@ -5578,6 +5582,23 @@ function sealSvg(i, size) {
 function paintSealIcons() {
   document.querySelectorAll('[data-seal-icon]').forEach(el => { el.innerHTML = sealSvg(Number(el.dataset.sealIcon), 16); });
 }
+let _mapTransTimer = null;
+function showMapTransition(title, sub) {
+  const el = document.getElementById('mapTrans');
+  if (!el) return;
+  document.getElementById('mapTransTitle').textContent = title;
+  document.getElementById('mapTransSub').textContent = sub || '';
+  el.style.transition = 'none'; el.style.opacity = '0'; el.style.transform = 'scale(1.12)';
+  requestAnimationFrame(() => {
+    el.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+    el.style.opacity = '1'; el.style.transform = 'scale(1)';
+  });
+  clearTimeout(_mapTransTimer);
+  _mapTransTimer = setTimeout(() => {
+    el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+    el.style.opacity = '0'; el.style.transform = 'scale(0.96)';
+  }, 1400);
+}
 function renderSealBossCards() {
   const box = document.getElementById('sealBossCards');
   if (!box) return;
@@ -5588,13 +5609,13 @@ function renderSealBossCards() {
       ${sealSvg(i, 54)}
       <div style="font-size:11px;font-weight:900;color:${sd.c1}">${sd.name}</div>
       <div style="font-size:10px;color:#cbd5e1">${beast.name}</div>
-      <div style="font-size:10px;color:#94a3b8">Boss Lv.${avgLv + i * 6} • Thưởng 3 Ấn</div>
+      <div style="font-size:10px;color:#94a3b8">3 Ải • 3 Boss • Thưởng 3 Ấn</div>
       <button class="sbtn gold" data-seal-boss="${i}" style="margin-top:5px;width:100%">⚔️ Farm Ấn</button>
     </div>`;
   }).join('');
   box.querySelectorAll('[data-seal-boss]').forEach(b => b.addEventListener('click', () => startSealBoss(Number(b.dataset.sealBoss))));
 }
-function startSealBoss(typeIdx) {
+function startSealBoss(typeIdx, stageIdx = 0) {
   if (B.pendingEvent) {
     switchTab('route');
     document.getElementById('eventOvl').classList.remove('hidden');
@@ -5606,8 +5627,9 @@ function startSealBoss(typeIdx) {
   B.enemies = []; B.projectiles = []; B.ultQueue = []; B.ultBusyUntil = 0; B.enemyUltUntil = 0; B.captureAnim = null;
   document.getElementById('eventOvl').classList.add('hidden');
   const avgLv = Math.max(5, Math.round(S.team.reduce((a, id) => a + (S.owned[id]?.lv || 1), 0) / 3));
-  const beast = beastBossForMap(S.mapIdx + typeIdx * 8);
-  const bossLv = avgLv + typeIdx * 6;
+  const beast = beastBossForMap(S.mapIdx + typeIdx * 8 + stageIdx * 3);
+  const bossLv = avgLv + typeIdx * 6 + stageIdx * 2;
+  B.sealStage = stageIdx;
   const slots = [{ x: 528, y: 266 }, { x: 492, y: 298 }, { x: 562, y: 318 }];
   const pool = MAPS[S.mapIdx].pool[S.weather] || MAPS[S.mapIdx].pool.day;
   for (let i = 0; i < 3; i++) {
@@ -5633,7 +5655,9 @@ function startSealBoss(typeIdx) {
       animRow: 0, frame: i * 4, frameTimer: 0, atkTimer: 0, lungeX: 0, hitFlash: 0, captured: false
     });
   }
-  setDialogue(`🏯 MAP BOSS FARM ẤN: ${beast.name} (Lv.${bossLv + 2}) giữ ${SEALS[typeIdx].name} — thắng nhận 3 ${SEALS[typeIdx].name}! Phase 1 Skill 1-4, dưới 50% máu vào Phase 2!`);
+  setDialogue(`🏯 MAP BOSS FARM ẤN — Ải ${stageIdx + 1}/3: ${beast.name} (Lv.${bossLv + 2}) giữ ${SEALS[typeIdx].name} — thắng nhận 1 ${SEALS[typeIdx].name}, qua ải tiếp gặp Boss khác!`);
+  showMapTransition(stageIdx === 0 ? '🏯 MAP BOSS FARM ẤN' : `🏯 ẢI ${stageIdx + 1} / 3`,
+    `${SEALS[typeIdx].name} • Boss ${beast.name} Lv.${bossLv + 2}`);
   applyLeaderDebuffs();
   applyEnemyLeader();
   B.state = 'fighting';
@@ -5942,6 +5966,7 @@ function startSpecialBattle(mode) {
       });
     });
     setDialogue('👹 HOẠT ĐỘNG: Ma Thần Lữ Bố giáng lâm! Hạ gục nhận +800 Bạc & +2 Ấn Bạch Ngân!');
+    showMapTransition('👹 HOẠT ĐỘNG', 'Khiêu Chiến Ma Thần Lữ Bố');
   } else {
     const goldIds = ['mitruc', 'taohong', 'chuthuong'];
     const slots = [{ x: 530, y: 268 }, { x: 492, y: 298 }, { x: 562, y: 318 }];
@@ -5956,6 +5981,7 @@ function startSpecialBattle(mode) {
       });
     });
     setDialogue('💰 HOẠT ĐỘNG: Đoàn Lương Hoàng Cân! Hạ gục nhận +650 Bạc & EXP lớn!');
+    showMapTransition('💰 HOẠT ĐỘNG', 'Phục Kích Đoàn Lương Hoàng Cân');
   }
   applyLeaderDebuffs();
   applyEnemyLeader();
@@ -6361,11 +6387,18 @@ function onVictoryEncounter() {
   const mp = MAPS[S.mapIdx];
   if (B.specialMode && B.specialMode.startsWith('seal')) {
     const typeIdx = Number(B.specialMode.slice(4));
-    ensureSeals()[SEALS[typeIdx].key] += 3;
+    const stageIdx = B.sealStage || 0;
+    ensureSeals()[SEALS[typeIdx].key] += 1;
     grantRewards(200 + typeIdx * 150, Math.round(120 + mp.id * 30));
-    saveGame(false);
-    setDialogue(`🏯 HẠ BOSS FARM ẤN! Nhận +3 ${SEALS[typeIdx].name} (đang có ${S.seals[SEALS[typeIdx].key]})! Vào Hoạt Động farm tiếp hoặc hành quân tiếp.`);
-    B.specialMode = null; document.getElementById('btnFlee').style.display = 'none'; B.state = 'pause'; B.pauseTimer = 1.8; syncTopBar(); return;
+    saveGame(false); syncTopBar();
+    if (stageIdx < 2) {
+      setDialogue(`🏯 QUA ẢI ${stageIdx + 1}/3! Nhận +1 ${SEALS[typeIdx].name} (đang có ${S.seals[SEALS[typeIdx].key]}). Chuẩn bị Ải ${stageIdx + 2}/3 — Boss khác đang chờ!`);
+      B.sealNext = { typeIdx, stageIdx: stageIdx + 1 };
+      B.specialMode = null; B.state = 'pause'; B.pauseTimer = 1.8; return;
+    }
+    setDialogue(`🏯 PHÁ ĐẢO MAP BOSS FARM ẤN! Qua đủ 3 ải, tổng +3 ${SEALS[typeIdx].name} (đang có ${S.seals[SEALS[typeIdx].key]})! Quay lại hành quân Map ${mp.id}.`);
+    showMapTransition(`🚩 HÀNH QUÂN MAP ${mp.id}`, mp.name);
+    B.specialMode = null; document.getElementById('btnFlee').style.display = 'none'; B.state = 'pause'; B.pauseTimer = 1.8; return;
   }
   if (B.specialMode === 'lubu') {
     ensureSeals().bac += 2;
@@ -6433,6 +6466,7 @@ function onVictoryEncounter() {
         tag: `MAP ${nextMp.id}`,
         run: () => {
           S.mapIdx = S.mapIdx + 1; S.stepIdx = 0;
+          setTimeout(() => showMapTransition(`🚩 MAP ${MAPS[S.mapIdx].id}`, MAPS[S.mapIdx].name), 60);
           resetMapBuffs(); // máu giữ nguyên sang map mới, tới Lều Trại mới hồi
           renderChapterCard(); renderRouteBar(); renderRightEncounters(); saveGame(false);
           setDialogue(`🚀 Toàn quân tiến vào Map ${nextMp.id}/30: ${nextMp.name}!`);
@@ -6565,6 +6599,7 @@ function updateBattle(rawDt) {
     B.pauseTimer -= dt;
     B.allies.forEach(a => { a.animRow = 0; advanceAnim(a, dt); });
     if (B.pauseTimer <= 0) {
+      if (B.sealNext) { const nx = B.sealNext; B.sealNext = null; startSealBoss(nx.typeIdx, nx.stageIdx); return; }
       B.state = 'walking'; B.walkTimer = 1.1;
       const mp = MAPS[S.mapIdx];
       const nt = nodeTypeAt(mp, S.stepIdx);
@@ -7619,6 +7654,7 @@ function renderMapModal() {
     document.getElementById('chapModal').classList.add('hidden');
     renderChapterCard(); renderRouteBar(); renderRightEncounters(); saveGame(false);
     switchTab('route');
+    showMapTransition(`🚩 MAP ${MAPS[S.mapIdx].id}`, MAPS[S.mapIdx].name);
   }));
 }
 
@@ -7642,8 +7678,9 @@ function switchTab(tab) {
 document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 document.getElementById('btnFlee').addEventListener('click', () => {
   if (!B.specialMode) return;
-  B.specialMode = null; B.enemies = []; B.projectiles = [];
+  B.specialMode = null; B.sealNext = null; B.enemies = []; B.projectiles = [];
   document.getElementById('btnFlee').style.display = 'none';
+  showMapTransition(`🚩 HÀNH QUÂN MAP ${MAPS[S.mapIdx].id}`, MAPS[S.mapIdx].name);
   setDialogue('🏃 Đã rút lui khỏi Hoạt Động, quay lại vị trí hành quân hiện tại.');
   B.state = 'pause'; B.pauseTimer = 1.2; saveGame(false);
 });
