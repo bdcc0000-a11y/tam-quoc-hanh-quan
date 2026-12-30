@@ -5581,14 +5581,21 @@ function syncAlliesFromTeam(preserveHp = true) {
       animRow: 0, frame: idx * 3, frameTimer: 0, atkTimer: 0, lungeX: 0, hitFlash: 0, dead: hpRatio <= 0
     };
   });
-  // Buff Skill Chủ Tướng của tướng Vị trí #1 cho cả đội
+  // Skill Chủ Tướng của tướng Vị trí #1: buff cả đội, debuff lưu để áp lên địch khi spawn
   const leadDef = B.allies[0] && B.allies[0].def;
-  if (leadDef) {
+  B.leaderFx = leadDef ? leaderSkillOf(leadDef).effects : [];
+  B.leaderRegen = 0; B.leaderDot = 0;
+  for (const fx of B.leaderFx) {
+    if (fx.key === 'buffRegen') B.leaderRegen = fx.val / 100;
+    if (fx.key === 'debDot') B.leaderDot = fx.val / 100;
     for (const a of B.allies) {
-      if (leadDef.role === 'fighter') a.atk = Math.round(a.atk * 1.10);
-      else if (leadDef.role === 'assassin') a.crit = Math.min(0.75, (a.crit || 0.22) + 0.12);
-      else if (leadDef.role === 'strategist') a.rageMul = (a.rageMul || 1) * 1.20;
-      else if (leadDef.role === 'tank') a.dmgTakenMul = 0.88;
+      if (fx.key === 'buffAtk') a.atk = Math.round(a.atk * (1 + fx.val / 100));
+      else if (fx.key === 'buffHp') { const r = a.hp / a.maxHp; a.maxHp = Math.round(a.maxHp * (1 + fx.val / 100)); a.hp = Math.round(a.maxHp * r); }
+      else if (fx.key === 'buffDef') a.defStat = Math.round(a.defStat * (1 + fx.val / 100));
+      else if (fx.key === 'buffCrit') a.crit = Math.min(0.75, (a.crit || 0.22) + fx.val / 100);
+      else if (fx.key === 'buffRage') a.rageMul = (a.rageMul || 1) * (1 + fx.val / 100);
+      else if (fx.key === 'buffShield') a.dmgTakenMul = (a.dmgTakenMul || 1) * (1 - fx.val / 100);
+      else if (fx.key === 'buffSpd') a.spd = (a.spd || 1) * (1 + fx.val / 100);
     }
   }
   renderPartyOverlay();
@@ -5742,8 +5749,20 @@ function spawnBattleUnits(nType, forcedHeroId) {
   setDialogue(lead.isBeastBoss
     ? `👑 BOSS ẢI 30: ${lead.def.name} (Lv.${lead.lv}) — PHASE 1: chỉ Skill 1-4, hạ xuống 50% máu nó vào PHASE 2 mở Skill 5!`
     : `${tagMap[nType] || '🌿'}: [${lead.def.tier}] ${lead.def.name} (Lv.${lead.lv})${extraTxt}${unowned ? ` [Chưa có [${unowned.def.tier}] ${unowned.def.name}!]` : ''}`);
+  applyLeaderDebuffs();
   B.state = 'fighting';
   renderPartyOverlay();
+}
+
+function applyLeaderDebuffs() {
+  for (const fx of (B.leaderFx || [])) {
+    for (const e of B.enemies) {
+      if (fx.key === 'debAtk') e.atk = Math.round(e.atk * (1 - fx.val / 100));
+      else if (fx.key === 'debDef') e.defStat = Math.round((e.defStat || 10) * (1 - fx.val / 100));
+      else if (fx.key === 'debSpd') { e.atkIntervalMul = (e.atkIntervalMul || 1) * (1 + fx.val / 100); e.atkCd *= (1 + fx.val / 100); }
+      else if (fx.key === 'debSkill') { e.skillIntervalMul = (e.skillIntervalMul || 1) * (1 + fx.val / 100); e.skillCd = (e.skillCd || 5) * (1 + fx.val / 100); }
+    }
+  }
 }
 
 function startSpecialBattle(mode) {
@@ -5796,6 +5815,7 @@ function startSpecialBattle(mode) {
     });
     setDialogue('💰 HOẠT ĐỘNG: Đoàn Lương Hoàng Cân! Hạ gục nhận +1,400 Bạc & EXP lớn!');
   }
+  applyLeaderDebuffs();
   B.state = 'fighting';
 }
 
@@ -5803,14 +5823,55 @@ function startSpecialBattle(mode) {
 // Tỉ lệ gốc theo tier; thắng tinh anh ×1,6, thắng Boss ×2,2 (trần 80%).
 const CAP_RATE = { N: 0.09, R: 0.065, S: 0.04, SR: 0.03 };
 
-// Skill Chủ Tướng: tướng đứng Vị trí #1 buff cả đội theo vai trò
-const LEADER_SKILL = {
-  tank:       { name: 'Thiết Bích Hộ Quân', desc: 'Cả đội giảm 12% sát thương nhận' },
-  fighter:    { name: 'Cuồng Chiến Thống Lĩnh', desc: 'Cả đội +10% Công' },
-  assassin:   { name: 'Sát Khí Lẫm Liệt', desc: 'Cả đội +12% Bạo kích' },
-  strategist: { name: 'Mưu Định Thiên Hạ', desc: 'Cả đội +20% hồi Nộ' }
+// Skill Chủ Tướng: mỗi tướng 1-2 hiệu ứng buff/debuff riêng khi đứng Vị trí #1,
+// mạnh yếu theo Tier (N 1 hiệu ứng, R/S/SR 2 hiệu ứng, hệ số tăng theo Tier)
+const LEADER_FX = {
+  buffAtk:    { short: 'Cuồng Chiến', base: 5,    label: v => `Đội +${v}% Công` },
+  buffHp:     { short: 'Huyết Mạch',  base: 6,    label: v => `Đội +${v}% Máu` },
+  buffDef:    { short: 'Thiết Giáp',  base: 18,   label: v => `Đội +${v}% Giáp` },
+  buffCrit:   { short: 'Sát Khí',     base: 6,    label: v => `Đội +${v}% Bạo kích` },
+  buffRage:   { short: 'Nộ Hỏa',      base: 10,   label: v => `Đội +${v}% hồi Nộ` },
+  buffShield: { short: 'Thiết Bích',  base: 6,    label: v => `Đội -${v}% sát thương nhận` },
+  buffSpd:    { short: 'Tật Phong',   base: 6,    label: v => `Đội +${v}% tốc đánh` },
+  buffRegen:  { short: 'Sinh Cơ',     base: 0.4,  label: v => `Đội hồi ${v}% máu/giây` },
+  debAtk:     { short: 'Uy Áp',       base: 5,    label: v => `Địch -${v}% Công` },
+  debDef:     { short: 'Phá Giáp',    base: 14,   label: v => `Địch -${v}% Giáp` },
+  debSpd:     { short: 'Trì Hoãn',    base: 7,    label: v => `Địch -${v}% tốc đánh` },
+  debSkill:   { short: 'Phong Ấn',    base: 12,   label: v => `Địch ra skill chậm ${v}%` },
+  debDot:     { short: 'Độc Vụ',      base: 0.35, label: v => `Địch mất ${v}% máu/giây` }
 };
-function leaderSkillOf(def) { return LEADER_SKILL[def.role] || LEADER_SKILL.fighter; }
+const LEADER_ROLE_POOL = {
+  tank:       ['buffShield', 'buffHp', 'buffDef', 'debAtk'],
+  fighter:    ['buffAtk', 'buffSpd', 'buffCrit', 'debDef'],
+  assassin:   ['buffCrit', 'buffSpd', 'debDot', 'debSpd'],
+  strategist: ['buffRage', 'buffRegen', 'debSkill', 'debAtk']
+};
+const LEADER_TIER_MUL = { N: 1, R: 1.35, S: 1.75, SR: 2.2 };
+function leaderSkillOf(def) {
+  if (def._leader) return def._leader;
+  let hash = 0;
+  for (let i = 0; i < def.id.length; i++) hash = (hash * 31 + def.id.charCodeAt(i)) >>> 0;
+  const pool = LEADER_ROLE_POOL[def.role] || LEADER_ROLE_POOL.fighter;
+  const allKeys = Object.keys(LEADER_FX);
+  const keys = [pool[hash % pool.length]];
+  if (def.tier !== 'N') {
+    let k2 = allKeys[(hash >>> 5) % allKeys.length];
+    if (k2 === keys[0]) k2 = allKeys[((hash >>> 5) + 5) % allKeys.length];
+    keys.push(k2);
+  }
+  const mul = LEADER_TIER_MUL[def.tier] || 1;
+  const effects = keys.map(k => {
+    const raw = LEADER_FX[k].base * mul;
+    const val = raw < 2 ? Math.round(raw * 100) / 100 : Math.round(raw);
+    return { key: k, val, label: LEADER_FX[k].label(val) };
+  });
+  def._leader = {
+    name: keys.map(k => LEADER_FX[k].short).join(' • '),
+    desc: effects.map(e => e.label).join(' • '),
+    effects
+  };
+  return def._leader;
+}
 
 // Boss thần thú 2 phase ở ải 30 mỗi map (24 con xoay vòng theo map):
 // Phase 1 chỉ có Skill 1-4 (ULT là Skill 4), máu xuống 50% vào Phase 2
@@ -6193,6 +6254,15 @@ function grantRewards(goldGain, expGain) {
 
 function updateBattle(rawDt) {
   const dt = Math.min(0.05, rawDt) * S.speed;
+  // Skill Chủ Tướng: hồi máu đội / độc địch theo giây
+  if (B.state === 'fighting' && (B.leaderRegen || B.leaderDot)) {
+    B.leaderTick = (B.leaderTick || 0) + dt;
+    if (B.leaderTick >= 1) {
+      B.leaderTick -= 1;
+      if (B.leaderRegen) for (const a of B.allies) if (!a.dead) a.hp = Math.min(a.maxHp, a.hp + a.maxHp * B.leaderRegen);
+      if (B.leaderDot) for (const e of B.enemies) if (e.hp > 0) e.hp = Math.max(1, e.hp - e.maxHp * B.leaderDot);
+    }
+  }
   B.time += dt;
 
   B.weatherTimer += rawDt;
@@ -6350,7 +6420,7 @@ function updateBattle(rawDt) {
     // tinh anh/boss đánh lan cả đội, quái thường dồn 1 tướng
     e.skillCd = (e.skillCd === undefined ? 6 : e.skillCd) - dt;
     if (e.skillCd <= 0 && activeAllies.length) {
-      e.skillCd = e.isBoss ? 8 : 9;
+      e.skillCd = (e.isBoss ? 8 : 9) * (e.skillIntervalMul || 1);
       e.animRow = 2; e.frame = 0; e.atkTimer = 0.7; e.lungeX = -20;
       const sk = e.def.skills[e.isBeastBoss ? (e.phase >= 2 ? 4 : 3) : ULT_SLOT[stageForLv(e.lv)]];
       B.popups.push({ x: e.x, y: e.y - 74, text: `⚡ ${sk.name}`, col: '#fca5a5', big: !!e.isBoss, t: 0, dur: 1.0 });
@@ -6367,7 +6437,7 @@ function updateBattle(rawDt) {
 
     e.atkCd -= dt;
     if (e.atkCd <= 0 && activeAllies.length) {
-      e.atkCd = e.isBoss ? 1.65 : 2.0; e.animRow = 2; e.frame = 0; e.atkTimer = 0.55;
+      e.atkCd = (e.isBoss ? 1.65 : 2.0) * (e.atkIntervalMul || 1); e.animRow = 2; e.frame = 0; e.atkTimer = 0.55;
       const tank = activeAllies.find(x => x.def.role === 'tank');
       const tgt = (tank && Math.random() < 0.55) ? tank : activeAllies[Math.floor(Math.random() * activeAllies.length)];
       // Đánh thường của quái: 30% tự xuất 1 skill cũ
