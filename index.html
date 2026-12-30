@@ -5662,7 +5662,7 @@ function startSealBoss(stageIdx = 0) {
     if (isBeast) { beastImg(beast, false); beastImg(beast, true); } else preloadHero(hid, stg);
     const rc = ROLE_CFG[def.role], tc = TIER_CFG[def.tier];
     const lvS = 1 + (lv - 1) * 0.15, tierScale = 0.85 + tc.rank * 0.14;
-    const maxHp = Math.round(rc.hp * lvS * (isBeast ? 3.4 : 2.0) * tierScale * (1 + (sealLv - 1) * 0.18));
+    const maxHp = Math.round(rc.hp * lvS * (isBeast ? 6.8 : 2.0) * tierScale * (1 + (sealLv - 1) * 0.18)); // máu Boss Ấn x2
     B.enemies.push({
       uid: 'seal_' + i, id: hid, def, lv, stage: stg,
       isBoss: isBeast, isMapBoss: isBeast, isBeastBoss: isBeast, bigBoss: isBeast, beast: isBeast ? beast : null,
@@ -5989,7 +5989,7 @@ function startSpecialBattle(mode) {
     bossIds.forEach((hid, i) => {
       const def = ROSTER_BY_ID[hid]; preloadHero(hid, 3);
       const isMain = i === 1, lv = avgLv + (isMain ? 5 : 2);
-      const maxHp = Math.round(ROLE_CFG[def.role].hp * (1 + lv * 0.17) * (isMain ? 3.1 : 1.45) * actMul);
+      const maxHp = Math.round(ROLE_CFG[def.role].hp * (1 + lv * 0.17) * (isMain ? 6.2 : 1.45) * actMul); // máu Lữ Bố x2
       B.enemies.push({
         uid: 'sp_' + i, id: hid, def, lv, stage: 3, isBoss: isMain, bigBoss: isMain,
         customName: isMain ? 'MA THẦN LỮ BỐ' : def.name,
@@ -6006,7 +6006,7 @@ function startSpecialBattle(mode) {
     const slots = [{ x: 530, y: 268 }, { x: 492, y: 298 }, { x: 562, y: 318 }];
     goldIds.forEach((hid, i) => {
       const def = ROSTER_BY_ID[hid]; preloadHero(hid, 1);
-      const maxHp = Math.round(320 * (1 + avgLv * 0.14) * actMul);
+      const maxHp = Math.round(320 * (1 + avgLv * 0.14) * actMul * (i === 1 ? 2 : 1)); // máu boss Hoàng Cân x2
       B.enemies.push({
         uid: 'gd_' + i, id: hid, def, lv: avgLv, stage: 1, isBoss: i === 1, bigBoss: i === 1,
         homeX: slots[i].x, homeY: slots[i].y, x: slots[i].x, y: slots[i].y,
