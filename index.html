@@ -7294,7 +7294,7 @@ function treeNodeOf(def, branch, tier){
   // tier 0..9; mỗi tướng xáo nhẹ thứ tự hiệu ứng + tên theo hash riêng
   const h = treeHash(def.id + '#' + branch);
   const seq = TREE_BRANCHES[branch].seq.slice();
-  if (tier < 9 && (h >> tier) % 3 === 0) { const alt = ['atk','hp','skill','crit','rage','def'][(h >> (tier+4)) % 6]; if (branch!==1 || alt!=='atk') seq[tier] = alt; }
+  if (tier < 9 && (h >>> tier) % 3 === 0) { const alt = ['atk','hp','skill','crit','rage','def'][(h >>> (tier+4)) % 6]; if (branch!==1 || alt!=='atk') seq[tier] = alt; }
   const key = seq[tier];
   const cap = tier === 9;
   if (key === 'capAtk') return { key, cap, icon:'👑', name:'Vô Song Thần Tướng', desc:'Công +12% • Tuyệt Kỹ/Thần Kỹ +20%', fx:[['atk',12],['ult',20]] };
