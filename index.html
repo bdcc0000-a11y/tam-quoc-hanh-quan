@@ -791,7 +791,6 @@
     #barracksGrid .bfac { display: none; }
     .slot-detail .hs-btns { grid-template-columns: repeat(4, 1fr); }
     .slot-detail .sbtn { font-size: 9.5px; padding: 5px 2px; min-height: 32px; }
-    #view-team .sp-sub, #btnHealAll { display: none; }
     #view-team .sp-title { font-size: 12.5px; white-space: nowrap; }
     .filter-bar { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
     .filter-bar::-webkit-scrollbar { display: none; }
@@ -7359,10 +7358,6 @@ document.getElementById('setTitle').addEventListener('click', () => {
     document.getElementById('cheatBox').style.display = 'flex';
     setDialogue('🛠️ Đã mở chế độ test nhanh!');
   }
-});
-
-document.getElementById('btnHealAll').addEventListener('click', () => {
-  setDialogue('⛺ Máu đánh xong giữ nguyên! Chỉ hồi khi tới Lều Trại trên map, hoặc mang tướng heal (Thái Văn Cơ, Thi Tích, Toàn Tông, Hạ Tề, Ngô Quốc Thái) tung Skill 2 hồi máu cả đội.');
 });
 
 document.getElementById('btnActLubu').addEventListener('click', () => startSpecialBattle('lubu'));
