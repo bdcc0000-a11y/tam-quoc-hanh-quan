@@ -7017,13 +7017,16 @@ function drawUnitSprite(u, isAlly) {
     }
   }
 
-  const dx = u.x + (u.lungeX || 0), dy = u.y;
+  let dx = u.x + (u.lungeX || 0); const dy = u.y;
   const facing = isAlly ? 1 : -1;
   const scale = (u.isBeastBoss ? (u.phase >= 2 ? 1.85 : 1.6) : (u.isBoss ? 1.18 : 1.0) * (1 + stg * 0.05)) * (u.bigBoss ? 2 : 1); // Boss ải Hoạt Động to gấp đôi
-  const sz = Math.round(92 * scale); // mọi định dạng sheet cùng một cỡ thân
+  let sz = Math.round(92 * scale); // mọi định dạng sheet cùng một cỡ thân
+  if (u.bigBoss) { sz = Math.min(sz, 310); dx = Math.min(dx - 36, 720 - sz / 2 - 8); } // vừa nửa màn hình bên địch, không tràn mép phải
+  const cy = u.bigBoss ? dy + 18 - sz / 2 : dy - 16; // boss lớn neo chân trên mặt đất
 
   ctx.fillStyle = 'rgba(0,0,0,0.34)';
-  ctx.beginPath(); ctx.ellipse(dx, dy + 16, 22 * scale, 7 * scale, 0, 0, 6.28); ctx.fill();
+  const effScale = sz / 92;
+  ctx.beginPath(); ctx.ellipse(dx, dy + 16, 22 * effScale, 7 * effScale, 0, 0, 6.28); ctx.fill();
 
   // Stage Aura Ring (visible from Bậc II upward, stronger at Bậc IV!)
   if (stg >= 1) {
@@ -7031,14 +7034,14 @@ function drawUnitSprite(u, isAlly) {
     ctx.strokeStyle = stg >= 3 ? '#facc15' : def.c1;
     ctx.globalAlpha = stg >= 3 ? 0.65 : 0.35;
     ctx.lineWidth = stg >= 3 ? 2.4 : 1.5;
-    ctx.beginPath(); ctx.ellipse(dx, dy + 15, (23 + stg * 3) * scale, 8 * scale, 0, 0, 6.28); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(dx, dy + 15, (23 + stg * 3) * effScale, 8 * effScale, 0, 0, 6.28); ctx.stroke();
     ctx.restore();
   }
 
   if (img && img.complete && img.naturalWidth > 0) {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.translate(dx, dy - 16); ctx.scale(facing, 1);
+    ctx.translate(dx, cy); ctx.scale(facing, 1);
     ctx.drawImage(img, sx, sy, sw, sh, -sz / 2, -sz / 2, sz, sz);
     if (u.hitFlash > 0) {
       ctx.globalCompositeOperation = 'lighter';
@@ -7052,7 +7055,7 @@ function drawUnitSprite(u, isAlly) {
     if (thumb && thumb.complete && thumb.naturalWidth > 0) {
       ctx.save();
       ctx.imageSmoothingEnabled = false;
-      ctx.translate(dx, dy - 16); ctx.scale(facing, 1);
+      ctx.translate(dx, cy); ctx.scale(facing, 1);
       ctx.drawImage(thumb, -sz / 2, -sz / 2, sz, sz);
       ctx.restore();
     }
