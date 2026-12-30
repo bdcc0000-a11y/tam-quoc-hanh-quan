@@ -6973,7 +6973,7 @@ function drawUnitSprite(u, isAlly) {
   const dx = u.x + (u.lungeX || 0), dy = u.y;
   const facing = isAlly ? 1 : -1;
   const scale = u.isBeastBoss ? (u.phase >= 2 ? 1.85 : 1.6) : (u.isBoss ? 1.18 : 1.0) * (1 + stg * 0.05);
-  const sz = Math.round((sw >= 120 ? 96 : 86) * scale);
+  const sz = Math.round(92 * scale); // mọi định dạng sheet cùng một cỡ thân
 
   ctx.fillStyle = 'rgba(0,0,0,0.34)';
   ctx.beginPath(); ctx.ellipse(dx, dy + 16, 22 * scale, 7 * scale, 0, 0, 6.28); ctx.fill();
