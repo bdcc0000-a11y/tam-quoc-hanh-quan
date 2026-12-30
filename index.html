@@ -5390,9 +5390,8 @@ const ACT_CD_MS = { lubu: 180000, gold: 120000 }; // 3 phút Lữ Bố, 2 phút 
 function defaultSave() {
   return {
     gold: 2500,
-    seals: 8,
-    goldSeals: 1,
-    dans: 3, // Đủ để người chơi test Biến Hình mở Skill 3-4 ngay khi muốn!
+    seals: { dong: 3, bac: 0, vang: 0 },
+    dans: 0,
     mapIdx: 0,
     unlockedMap: 0,
     stepIdx: 1,
@@ -5439,6 +5438,7 @@ try {
 } catch (_) {}
 
 function saveGame(showMsg = false) {
+  if (window._resettingSave) return; // đang xóa dữ liệu: cấm lưu lại save cũ khi reload
   S.lastSeen = Date.now();
   try {
     if (!S.hpState) S.hpState = {};
@@ -7754,6 +7754,7 @@ document.getElementById('btnUnlockAll80').addEventListener('click', () => {
 document.getElementById('btnResetSave').addEventListener('click', () => {
   if (!confirm('Xóa toàn bộ dữ liệu lưu và chơi lại từ đầu? Tướng, cấp độ, Bạc và bản đồ đã mở sẽ mất hết!')) return;
   if (!confirm('Chắc chắn chứ? Thao tác này không khôi phục được!')) return;
+  window._resettingSave = true;
   try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(LEGACY_SAVE_KEY); } catch (_) {}
   location.reload();
 });
