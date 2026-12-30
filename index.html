@@ -7338,14 +7338,15 @@ function renderRightEncounters() {
     cont.innerHTML = mp.pool[w].map(([hid, weight]) => {
       const prob = Math.round(weight / totalW * 100);
       const h = ROSTER_BY_ID[hid];
+      const capPct = (CAP_RATE[h.tier] * 100).toLocaleString('vi-VN');
       const owned = !!S.owned[hid];
       return `
-        <div class="ecard tborder-${h.tier} ${owned ? 'owned' : 'unseen'}" data-ehid="${hid}" title="[${h.tier}] ${owned ? `${h.name} (Lv.${S.owned[hid].lv})` : `??? (${h.name})`} — Tỉ lệ gặp ${prob}%">
+        <div class="ecard tborder-${h.tier} ${owned ? 'owned' : 'unseen'}" data-ehid="${hid}" title="[${h.tier}] ${owned ? `${h.name} (Lv.${S.owned[hid].lv})` : `??? (${h.name})`} — Gặp ${prob}% • Thu phục ${capPct}% (tinh anh ×1,6, Boss ×2,2)">
           <span class="tbadge ${h.tier} etier">${h.tier}</span>
           ${owned ? '<span class="eown">✓</span>' : ''}
           ${owned ? stageAvaImgHtml(hid, S.owned[hid].stage, h.name) : `<img src="${THUMBS[hid]}" alt="${h.name}" />`}
           <div class="ename">${owned ? h.name : '???'}</div>
-          <span class="eprob">${prob}%</span>
+          <span class="eprob">Gặp ${prob}%<br>Thu ${capPct}%</span>
         </div>`;
     }).join('');
     cont.querySelectorAll('.ecard').forEach(c => c.addEventListener('click', () => openHeroModal(c.dataset.ehid)));
