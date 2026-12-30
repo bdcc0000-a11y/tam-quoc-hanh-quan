@@ -6009,6 +6009,20 @@ function skillFxOf(def, slotIdx) {
   const fxKey = pool[hash % pool.length];
   return { key: fxKey, ...SKILL_FX[fxKey] };
 }
+function skillFxLabel(def, slotIdx) {
+  const fx = skillFxOf(def, slotIdx);
+  const mag = [0.7, 0.85, 1, 1.15, 1.4, 1.8][slotIdx];
+  const pct = v => (Math.round(v * 10) / 10).toLocaleString('vi-VN') + '%';
+  const val = {
+    atkUp: pct(8 * mag) + ' • 6s', shieldUp: pct(10 * mag) + ' • 6s',
+    critUp: pct(12 * mag) + ' • 6s', spdUp: pct(15 * mag) + ' • 6s',
+    rageUp: '+' + Math.round(16 * mag) + ' Nộ', healUp: pct(3.5 * mag) + ' máu',
+    debAtk: pct(10 * mag) + ' • 6s', debDef: pct(18 * mag) + ' • 6s',
+    slow: pct(18 * mag) + ' • 6s', dot: pct(0.8 * mag) + '/s • 5s',
+    stun: (Math.round(0.7 * mag * 10) / 10).toLocaleString('vi-VN') + 's'
+  }[fx.key];
+  return fx.icon + ' ' + fx.label + ' ' + val;
+}
 function applySkillFx(caster, slotIdx, isUlt, side) {
   if (!caster || !caster.def) return;
   const fx = skillFxOf(caster.def, slotIdx);
@@ -7117,7 +7131,7 @@ function openHeroModal(id) {
   document.getElementById('hmSkills').innerHTML =
     `<div class="sk-row unlocked ult">
        <div class="sk-name">👑 Chủ Tướng: ${ls.name}${inLead ? ' • đang kích hoạt' : ''}</div>
-       <div class="sk-scale">${ls.desc} • khi đứng Vị trí #1</div>
+       <div class="sk-scale">${ls.desc} • cả trận khi đứng Vị trí #1</div>
      </div>` +
     h.skills.map((sk, idx) => {
       const reqS = requiredStageForSkill(idx);
@@ -7125,7 +7139,7 @@ function openHeroModal(id) {
       return `
       <div class="sk-row ${isUnl ? 'unlocked' : 'locked'} ${idx >= 4 ? 'ult' : ''}">
         <div class="sk-name" style="color:${isUnl ? (idx >= 4 ? '#fef08a' : '#fff') : '#94a3b8'}">${isUnl ? '✓' : '🔒'} S${idx + 1} ${sk.name}</div>
-        <div class="sk-scale">${scaleTxt[idx]} • ${skillFxOf(h, idx).icon} ${skillFxOf(h, idx).label}</div>
+        <div class="sk-scale">${scaleTxt[idx]} • ${skillFxLabel(h, idx)}</div>
       </div>`;
     }).join('');
   // Nút hành động trong chi tiết: lên cấp, biến hình, đặt Chủ Tướng / đưa vào đội
