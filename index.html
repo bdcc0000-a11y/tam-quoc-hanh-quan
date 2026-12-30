@@ -542,10 +542,10 @@
   .citem-boss { width: 34px; height: 34px; border-radius: 7px; background: #0c1020; border: 1px solid #3b4b7a; image-rendering: pixelated; object-fit: contain; flex: none; }
 
   .skill-detail-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
-  .sk-row {
-    background: #13182a; border: 1px solid #2e3c66; border-radius: 9px; padding: 8px 10px;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  }
+  .sk-row { padding: 5px 9px; border: 1px solid #2b365a; border-radius: 8px; background: rgba(0,0,0,0.22); }
+  .sk-name { font-size: 12px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sk-scale { font-size: 10px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  #hmSub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sk-row.unlocked { border-color: #38bdf8; }
   .sk-row.unlocked.ult { border-color: var(--gold); background: rgba(250,204,21,0.08); }
   .sk-row.locked { opacity: 0.56; border-style: dashed; }
@@ -1019,7 +1019,7 @@
     <!-- RIGHT SIDEBAR (Encounter Pool by Tier & Weather) -->
     <aside class="sidebar-right">
       <div class="enc-hdr">
-        <div class="enc-title">👥 Tướng gặp ở Map này <span class="enc-help" title="Ngày gặp N & R • Mưa gặp R & S • Đêm gặp S & SR! Thắng trận có tỉ lệ thu phục tướng địch: N 18% • R 13% • S 8% • SR 3% (tinh anh ×1,6, Boss ×2,2)">?</span></div>
+        <div class="enc-title">👥 Tướng gặp ở Map này <span class="enc-help" title="Ngày gặp N & R • Mưa gặp R & S • Đêm gặp S & SR! Thắng trận có tỉ lệ thu phục tướng địch: N 9% • R 6,5% • S 4% • SR 3% (tinh anh ×1,6, Boss ×2,2)">?</span></div>
         <div class="enc-meta"><span id="encRouteLbl">Map 1</span> • <span id="encDiscLbl">0/10</span></div>
       </div>
 
@@ -5581,6 +5581,16 @@ function syncAlliesFromTeam(preserveHp = true) {
       animRow: 0, frame: idx * 3, frameTimer: 0, atkTimer: 0, lungeX: 0, hitFlash: 0, dead: hpRatio <= 0
     };
   });
+  // Buff Skill Chủ Tướng của tướng Vị trí #1 cho cả đội
+  const leadDef = B.allies[0] && B.allies[0].def;
+  if (leadDef) {
+    for (const a of B.allies) {
+      if (leadDef.role === 'fighter') a.atk = Math.round(a.atk * 1.10);
+      else if (leadDef.role === 'assassin') a.crit = Math.min(0.75, (a.crit || 0.22) + 0.12);
+      else if (leadDef.role === 'strategist') a.rageMul = (a.rageMul || 1) * 1.20;
+      else if (leadDef.role === 'tank') a.dmgTakenMul = 0.88;
+    }
+  }
   renderPartyOverlay();
   renderLeftSynergy();
   syncEvoBadge();
@@ -5791,7 +5801,16 @@ function startSpecialBattle(mode) {
 
 // Thu phục theo tỉ lệ khi thắng trận — không ném banh, không Hổ Phù/Kim Long.
 // Tỉ lệ gốc theo tier; thắng tinh anh ×1,6, thắng Boss ×2,2 (trần 80%).
-const CAP_RATE = { N: 0.18, R: 0.13, S: 0.08, SR: 0.03 };
+const CAP_RATE = { N: 0.09, R: 0.065, S: 0.04, SR: 0.03 };
+
+// Skill Chủ Tướng: tướng đứng Vị trí #1 buff cả đội theo vai trò
+const LEADER_SKILL = {
+  tank:       { name: 'Thiết Bích Hộ Quân', desc: 'Cả đội giảm 12% sát thương nhận' },
+  fighter:    { name: 'Cuồng Chiến Thống Lĩnh', desc: 'Cả đội +10% Công' },
+  assassin:   { name: 'Sát Khí Lẫm Liệt', desc: 'Cả đội +12% Bạo kích' },
+  strategist: { name: 'Mưu Định Thiên Hạ', desc: 'Cả đội +20% hồi Nộ' }
+};
+function leaderSkillOf(def) { return LEADER_SKILL[def.role] || LEADER_SKILL.fighter; }
 
 // Boss thần thú 2 phase ở ải 30 mỗi map (24 con xoay vòng theo map):
 // Phase 1 chỉ có Skill 1-4 (ULT là Skill 4), máu xuống 50% vào Phase 2
@@ -6387,6 +6406,7 @@ function hitUnit(src, tgt, rawAtk, col, isAllyAttacking) {
   let dmg = rawAtk * (100 / (100 + (tgt.defStat || 10)));
   if (isCrit) dmg *= 1.55;
   if (!isAllyAttacking && B.mapBuffs.shield > 0) dmg *= 0.75;
+  if (!isAllyAttacking && tgt.dmgTakenMul) dmg *= tgt.dmgTakenMul;
   dmg = Math.max(6, Math.round(dmg * (0.92 + Math.random() * 0.16)));
 
   tgt.hp = Math.max(0, tgt.hp - dmg);
@@ -6885,23 +6905,33 @@ function openHeroModal(id) {
   hmImg.dataset.avaKey = `${id}_s${hmStg}`;
   hmImg.src = getStageAvatar(id, hmStg, true);
   document.getElementById('hmTitle').innerHTML = `<span class="tbadge ${h.tier}">${h.tier}</span> ${h.name}`;
-  document.getElementById('hmSub').textContent = `${FACTION_LBL[h.faction]} • ${ROLE_CFG[h.role].icon} ${ROLE_CFG[h.role].label} • Hệ số Tier ×${tc.statMul.toFixed(2)} • ${u ? `Bậc ${ROMAN[u.stage]} (Mở ${unlCnt}/6 Skill)` : 'Chưa chiêu mộ'}`;
+  document.getElementById('hmSub').textContent = `${FACTION_LBL[h.faction]} • ${ROLE_CFG[h.role].icon} ${ROLE_CFG[h.role].label} • ${u ? `Bậc ${ROMAN[u.stage]} • ${unlCnt}/6 Skill` : 'Chưa chiêu mộ'}`;
 
-  const reqLabels = ['Đánh thường • 35% tự xuất', '★ ULT Bậc I (lên Bậc II thành đánh thường)', 'Mở Bậc II (Lv20) • đánh thường 35%', '★ ULT Bậc II (lên Bậc III thành đánh thường)', '★ ULT Bậc III (Lv40, lên Bậc IV thành đánh thường)', '★ ULT Bậc IV (Lv60, Thần Hóa)'];
-  document.getElementById('hmSkills').innerHTML = h.skills.map((sk, idx) => {
-    const reqS = requiredStageForSkill(idx);
-    const isUnl = u ? (u.stage >= reqS) : false;
-    return `
+  const isHealer = HEALER_IDS.has(id);
+  const scaleTxt = [
+    '×1,45 Công • 1 mục tiêu • 35% tự xuất',
+    isHealer ? 'Hồi 14% máu cả đội • ULT Bậc I' : '×1,95 Công lan • ULT Bậc I',
+    '×2,05 Công lan • mở Bậc II (Lv20)',
+    '×2,85 Công lan • ULT Bậc II',
+    '×3,90 Công lan • ULT Bậc III (Lv40)',
+    '×6,40 Công lan • ★ Thần Kỹ Bậc IV (Lv60)'
+  ];
+  const ls = leaderSkillOf(h);
+  const inLead = S.team[0] === id;
+  document.getElementById('hmSkills').innerHTML =
+    `<div class="sk-row unlocked ult">
+       <div class="sk-name">👑 Chủ Tướng: ${ls.name}${inLead ? ' • đang kích hoạt' : ''}</div>
+       <div class="sk-scale">${ls.desc} • khi đứng Vị trí #1</div>
+     </div>` +
+    h.skills.map((sk, idx) => {
+      const reqS = requiredStageForSkill(idx);
+      const isUnl = u ? (u.stage >= reqS) : false;
+      return `
       <div class="sk-row ${isUnl ? 'unlocked' : 'locked'} ${idx >= 4 ? 'ult' : ''}">
-        <div>
-          <div style="font-size:12px;font-weight:900;color:${isUnl ? (idx >= 4 ? '#fef08a' : '#fff') : '#94a3b8'}">
-            ${isUnl ? '✓' : '🔒'} Skill ${idx + 1}: ${sk.name}
-          </div>
-          <div style="font-size:10.5px;color:#94a3b8;margin-top:2px">${sk.desc}</div>
-        </div>
-        <span class="tbadge ${idx === 5 ? 'SR' : idx === 4 ? 'S' : idx >= 2 ? 'R' : 'N'}">${reqLabels[idx]}</span>
+        <div class="sk-name" style="color:${isUnl ? (idx >= 4 ? '#fef08a' : '#fff') : '#94a3b8'}">${isUnl ? '✓' : '🔒'} S${idx + 1} ${sk.name}</div>
+        <div class="sk-scale">${scaleTxt[idx]}</div>
       </div>`;
-  }).join('');
+    }).join('');
   // Nút hành động trong chi tiết: lên cấp, biến hình, đặt Chủ Tướng / đưa vào đội
   const act = document.getElementById('hmActions');
   if (u) {
@@ -6912,7 +6942,7 @@ function openHeroModal(id) {
     const inT = S.team.indexOf(id);
     const st2 = getHeroCombatStats(id);
     act.innerHTML = `
-      <div style="grid-column:1/-1;font-size:11px;color:#cbd5e1">Lv.${u.lv} • ❤️ <b>${st2.maxHp}</b> • ⚔️ <b>${st2.atk}</b> • 🛡️ <b>${st2.def}</b> • ✨ EXP ${u.exp}/${expForNextLv(u.lv)}${inT >= 0 ? ` • Đang ở Vị trí #${inT + 1}` : ''}</div>
+      <div style="grid-column:1/-1;font-size:10.5px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Lv.${u.lv} • ❤️ <b>${st2.maxHp}</b> • ⚔️ <b>${st2.atk}</b> • 🛡️ <b>${st2.def}</b> • ✨ EXP ${u.exp}/${expForNextLv(u.lv)}${inT >= 0 ? ` • Vị trí #${inT + 1}` : ''}</div>
       <button class="sbtn green" id="hmLvUp" ${(S.gold < lvCost || u.lv >= 199) ? 'disabled' : ''}>${u.lv >= 199 ? '⬆ Cấp MAX' : `⬆ Cấp (${lvCost.toLocaleString('vi-VN')}🪙)`}</button>
       <button class="sbtn gold" id="hmEvo" ${!canEvo ? 'disabled' : ''}>${u.stage >= 3 ? '★ MAX BẬC IV' : u.lv < evoReqLv ? `🔒 Biến Hình cần Lv${evoReqLv}` : `✨ Biến Hình (${evoCost}💎)`}</button>
       ${inT === 0 ? '<button class="sbtn" disabled>👑 Chủ Tướng</button>'
