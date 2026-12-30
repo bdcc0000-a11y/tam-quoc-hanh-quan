@@ -5591,7 +5591,12 @@ function renderSealBossCards() {
   box.querySelectorAll('[data-seal-boss]').forEach(b => b.addEventListener('click', () => startSealBoss(Number(b.dataset.sealBoss))));
 }
 function startSealBoss(typeIdx) {
-  if (B.pendingEvent) { setDialogue('👑 Xử lý xong lựa chọn đang chờ trước đã!'); return; }
+  if (B.pendingEvent) {
+    switchTab('route');
+    document.getElementById('eventOvl').classList.remove('hidden');
+    setDialogue('👑 Xử lý xong lựa chọn đang chờ trước đã, rồi vào Hoạt Động farm ấn!');
+    return;
+  }
   switchTab('route');
   B.specialMode = 'seal' + typeIdx; B.curEncounterType = 'boss';
   B.enemies = []; B.projectiles = []; B.ultQueue = []; B.ultBusyUntil = 0; B.enemyUltUntil = 0; B.captureAnim = null;
@@ -5898,6 +5903,8 @@ function getDialogueText() { const el = document.getElementById('dlgText'); retu
 
 function startSpecialBattle(mode) {
   if (B.pendingEvent) {
+    switchTab('route');
+    document.getElementById('eventOvl').classList.remove('hidden');
     setDialogue('👑 Xử lý xong lựa chọn đang chờ trước đã, rồi mới vào Hoạt Động được!');
     return;
   }
