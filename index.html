@@ -1015,27 +1015,30 @@
       <section class="sub-panel" id="view-act">
         <div class="sp-head">
           <div>
-            <div class="sp-title">🔥 HOẠT ĐỘNG &amp; CHIÊU MỘ TIER SR / S / R / N</div>
-            <div class="sp-sub">Khiêu chiến kiếm Bạc và farm Ấn Tiến Hóa để Biến Hình!</div>
+            <div class="sp-title">🔥 HOẠT ĐỘNG</div>
+            <div class="sp-sub">Đánh thắng lên cấp hoạt động, thưởng tăng theo cấp.</div>
           </div>
         </div>
-        <div class="act-grid">
-          <div class="shop-card">
-            <h4>👹 Khiêu Chiến Ma Thần Lữ Bố</h4>
-            <p>Đưa 3 tướng đấu trực diện Boss Siêu Cấp. Thắng thưởng <b>+800 Bạc &amp; +2 Ấn Bạch Ngân</b> (Hồi 3 phút sau khi thắng).</p>
-            <button class="sbtn gold" id="btnActLubu">⚔️ Vào Chiến Lữ Bố</button>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+          <div class="shop-card" style="text-align:center;padding:10px 6px">
+            <div style="font-size:26px">👹</div>
+            <h4 style="margin:2px 0">Lữ Bố</h4>
+            <p id="lubuInfo" style="margin:2px 0 6px"></p>
+            <button class="sbtn gold" id="btnActLubu" style="width:100%">⚔️ Đánh</button>
+          </div>
+          <div class="shop-card" style="text-align:center;padding:10px 6px">
+            <div style="font-size:26px">💰</div>
+            <h4 style="margin:2px 0">Hoàng Cân</h4>
+            <p id="goldInfo" style="margin:2px 0 6px"></p>
+            <button class="sbtn green" id="btnActGold" style="width:100%">🪙 Đánh</button>
+          </div>
+          <div class="shop-card" style="text-align:center;padding:10px 6px">
+            <div style="font-size:26px">🏯</div>
+            <h4 style="margin:2px 0">Boss Ấn</h4>
+            <p style="margin:2px 0 6px">3 ải • +3 Ấn</p>
+            <div id="sealBossCards" style="display:flex;flex-direction:column;gap:5px"></div>
           </div>
           <div class="shop-card" style="grid-column:1/-1" id="noiChinhCard"></div>
-          <div class="shop-card" style="grid-column:1/-1">
-            <h4>🏯 Map Boss — Farm Ấn Tiến Hóa</h4>
-            <p>Đánh <b>3 ải</b>, mỗi ải 1 Boss Thần Thú 2 phase khác nhau, thắng mỗi ải nhận <b>1 Ấn</b> đúng loại (tổng 3 Ấn). Tiến hóa Bậc II cần Ấn Thanh Đồng, Bậc III Ấn Bạch Ngân, Bậc IV Ấn Hoàng Kim. Farm không giới hạn lượt.</p>
-            <div id="sealBossCards" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
-          </div>
-          <div class="shop-card">
-            <h4>💰 Phục Kích Đoàn Lương Hoàng Cân</h4>
-            <p>Đánh tan 3 xe lương tinh nhuệ để cày nhanh <b>+650 Bạc &amp; EXP theo Map</b> (Hồi 2 phút sau khi thắng).</p>
-            <button class="sbtn green" id="btnActGold">🪙 Đánh Đoàn Lương</button>
-          </div>
         </div>
       </section>
 
@@ -5419,6 +5422,7 @@ function defaultSave() {
     upgrades: { atk: 0, hp: 0 },
     mapBuffs: { atk: 0, crit: 0, shield: 0, goldMul: 0 },
     actCd: { lubu: 0, gold: 0 },
+    actLv: { lubu: 1, gold: 1 },
     gacha: { pityS: 0, pitySR: 0, total: 0 },
     clearedMaps: {},
     hpState: {}, // tỉ lệ máu còn lại của từng tướng, giữ nguyên qua các trận
@@ -5436,6 +5440,7 @@ try {
       S.upgrades = Object.assign({ atk: 0, hp: 0 }, parsed.upgrades || {});
       S.mapBuffs = Object.assign({ atk: 0, crit: 0, shield: 0, goldMul: 0 }, parsed.mapBuffs || {});
       S.actCd = Object.assign({ lubu: 0, gold: 0 }, parsed.actCd || {});
+      S.actLv = Object.assign({ lubu: 1, gold: 1 }, parsed.actLv || {});
       S.gacha = Object.assign({ pityS: 0, pitySR: 0, total: 0 }, parsed.gacha || {});
       S.mapIdx = Math.max(0, Math.min(29, S.mapIdx || 0));
       S.unlockedMap = Math.max(S.mapIdx, Math.min(29, S.unlockedMap || 0));
@@ -5613,16 +5618,9 @@ function renderSealBossCards() {
   const box = document.getElementById('sealBossCards');
   if (!box) return;
   const avgLv = Math.max(5, Math.round(S.team.reduce((a, id) => a + (S.owned[id]?.lv || 1), 0) / 3));
-  box.innerHTML = SEALS.map((sd, i) => {
-    const beast = beastBossForMap(S.mapIdx + i * 8);
-    return `<div style="text-align:center;background:rgba(0,0,0,0.25);border:1px solid ${sd.c2};border-radius:10px;padding:8px 4px">
-      ${sealSvg(i, 54)}
-      <div style="font-size:11px;font-weight:900;color:${sd.c1}">${sd.name}</div>
-      <div style="font-size:10px;color:#cbd5e1">${beast.name}</div>
-      <div style="font-size:10px;color:#94a3b8">3 Ải • 3 Boss • Thưởng 3 Ấn</div>
-      <button class="sbtn gold" data-seal-boss="${i}" style="margin-top:5px;width:100%">⚔️ Farm Ấn</button>
-    </div>`;
-  }).join('');
+  box.innerHTML = SEALS.map((sd, i) => `
+    <button class="sbtn" data-seal-boss="${i}" style="width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border-color:${sd.c2};color:${sd.c1};font-weight:900">${sealSvg(i, 20)} ${sd.name.replace('Ấn ','')}</button>
+  `).join('');
   box.querySelectorAll('[data-seal-boss]').forEach(b => b.addEventListener('click', () => startSealBoss(Number(b.dataset.sealBoss))));
 }
 function startSealBoss(typeIdx, stageIdx = 0) {
@@ -5942,6 +5940,13 @@ function applyEnemyLeader() {
 }
 function getDialogueText() { const el = document.getElementById('dlgText'); return el ? el.textContent : ''; }
 
+function actLevel(mode){ if (!S.actLv) S.actLv = { lubu:1, gold:1 }; return Math.max(1, Math.min(10, S.actLv[mode] || 1)); }
+function actReward(mode){
+  const lv = actLevel(mode);
+  return mode === 'lubu'
+    ? { gold: 800 + (lv-1)*250, seals: 2 + Math.floor((lv-1)/3), expMul: 1 + (lv-1)*0.25 }
+    : { gold: 650 + (lv-1)*300, seals: 0, expMul: 1 + (lv-1)*0.25 };
+}
 function startSpecialBattle(mode) {
   if (B.pendingEvent) {
     switchTab('route');
@@ -5961,7 +5966,9 @@ function startSpecialBattle(mode) {
   B.specialMode = mode; B.curEncounterType = 'boss';
   B.enemies = []; B.projectiles = []; B.ultQueue = []; B.ultBusyUntil = 0; B.enemyUltUntil = 0; B.captureAnim = null;
   document.getElementById('eventOvl').classList.add('hidden');
-  const avgLv = Math.max(5, Math.round(S.team.reduce((a, id) => a + (S.owned[id]?.lv || 1), 0) / 3));
+  const actLv = actLevel(mode);
+  const avgLv = Math.max(5, Math.round(S.team.reduce((a, id) => a + (S.owned[id]?.lv || 1), 0) / 3)) + (actLv - 1) * 4;
+  const actMul = 1 + (actLv - 1) * 0.18;
 
   if (mode === 'lubu') {
     const bossIds = ['dienvi', 'nguydien', 'taothao'];
@@ -5969,32 +5976,34 @@ function startSpecialBattle(mode) {
     bossIds.forEach((hid, i) => {
       const def = ROSTER_BY_ID[hid]; preloadHero(hid, 3);
       const isMain = i === 1, lv = avgLv + (isMain ? 5 : 2);
-      const maxHp = Math.round(ROLE_CFG[def.role].hp * (1 + lv * 0.17) * (isMain ? 3.1 : 1.45));
+      const maxHp = Math.round(ROLE_CFG[def.role].hp * (1 + lv * 0.17) * (isMain ? 3.1 : 1.45) * actMul);
       B.enemies.push({
         uid: 'sp_' + i, id: hid, def, lv, stage: 3, isBoss: isMain,
         customName: isMain ? 'MA THẦN LỮ BỐ' : def.name,
         homeX: slots[i].x, homeY: slots[i].y, x: slots[i].x, y: slots[i].y,
-        hp: maxHp, maxHp, atk: Math.round(44 * (1 + lv * 0.14)), defStat: 18,
+        hp: maxHp, maxHp, atk: Math.round(44 * (1 + lv * 0.14) * actMul), defStat: 18 + actLv,
         atkCd: 0.7 + i * 0.3, animRow: 0, frame: 0, frameTimer: 0, atkTimer: 0, lungeX: 0, hitFlash: 0
       });
     });
-    setDialogue('👹 HOẠT ĐỘNG: Ma Thần Lữ Bố giáng lâm! Hạ gục nhận +800 Bạc & +2 Ấn Bạch Ngân!');
-    showMapTransition('👹 HOẠT ĐỘNG', 'Khiêu Chiến Ma Thần Lữ Bố');
+    const rwL = actReward('lubu');
+    setDialogue(`👹 Lữ Bố Lv.${actLv}/10! Thắng nhận +${rwL.gold.toLocaleString('vi-VN')} Bạc & +${rwL.seals} Ấn Bạch Ngân!`);
+    showMapTransition('👹 LỮ BỐ', `Lv.${actLv}/10`);
   } else {
     const goldIds = ['mitruc', 'taohong', 'chuthuong'];
     const slots = [{ x: 530, y: 268 }, { x: 492, y: 298 }, { x: 562, y: 318 }];
     goldIds.forEach((hid, i) => {
       const def = ROSTER_BY_ID[hid]; preloadHero(hid, 1);
-      const maxHp = Math.round(320 * (1 + avgLv * 0.14));
+      const maxHp = Math.round(320 * (1 + avgLv * 0.14) * actMul);
       B.enemies.push({
         uid: 'gd_' + i, id: hid, def, lv: avgLv, stage: 1, isBoss: i === 1,
         homeX: slots[i].x, homeY: slots[i].y, x: slots[i].x, y: slots[i].y,
-        hp: maxHp, maxHp, atk: Math.round(22 * (1 + avgLv * 0.11)), defStat: 8,
+        hp: maxHp, maxHp, atk: Math.round(22 * (1 + avgLv * 0.11) * actMul), defStat: 8 + actLv,
         atkCd: 1.0 + i * 0.3, animRow: 0, frame: 0, frameTimer: 0, atkTimer: 0, lungeX: 0, hitFlash: 0
       });
     });
-    setDialogue('💰 HOẠT ĐỘNG: Đoàn Lương Hoàng Cân! Hạ gục nhận +650 Bạc & EXP lớn!');
-    showMapTransition('💰 HOẠT ĐỘNG', 'Phục Kích Đoàn Lương Hoàng Cân');
+    const rwG = actReward('gold');
+    setDialogue(`💰 Hoàng Cân Lv.${actLv}/10! Thắng nhận +${rwG.gold.toLocaleString('vi-VN')} Bạc & EXP lớn!`);
+    showMapTransition('💰 HOÀNG CÂN', `Lv.${actLv}/10`);
   }
   applyLeaderDebuffs();
   applyEnemyLeader();
@@ -6408,20 +6417,24 @@ function onVictoryEncounter() {
     B.specialMode = null; document.getElementById('btnFlee').style.display = 'none'; B.state = 'pause'; B.pauseTimer = 1.8; return;
   }
   if (B.specialMode === 'lubu') {
-    ensureSeals().bac += 2;
+    const lvL = actLevel('lubu'); const rwL = actReward('lubu');
+    ensureSeals().bac += rwL.seals;
     S.actCd.lubu = Date.now() + ACT_CD_MS.lubu;
-    const lubuExp = Math.round(280 + mp.id * 65);
-    grantRewards(800, lubuExp);
+    if (lvL < 10) S.actLv.lubu = lvL + 1;
+    const lubuExp = Math.round((280 + mp.id * 65) * rwL.expMul);
+    grantRewards(rwL.gold, lubuExp);
     saveGame(false);
-    setDialogue(`🏆 ĐẠI THẮNG MA THẦN LỮ BỐ! +800 Bạc, +2 Ấn Bạch Ngân & +${lubuExp.toLocaleString('vi-VN')} EXP!`);
+    setDialogue(`🏆 THẮNG LỮ BỐ Lv.${lvL}! +${rwL.gold.toLocaleString('vi-VN')} Bạc, +${rwL.seals} Ấn Bạch Ngân, +${lubuExp.toLocaleString('vi-VN')} EXP!${lvL < 10 ? ` Lần sau đánh Lv.${lvL+1}.` : ' Đã MAX Lv.10!'}`);
     B.specialMode = null; document.getElementById('btnFlee').style.display = 'none'; B.state = 'pause'; B.pauseTimer = 1.8; return;
   }
   if (B.specialMode === 'gold') {
+    const lvG = actLevel('gold'); const rwG = actReward('gold');
     S.actCd.gold = Date.now() + ACT_CD_MS.gold;
-    const goldExp = Math.round(220 + mp.id * 55);
-    grantRewards(650, goldExp);
+    if (lvG < 10) S.actLv.gold = lvG + 1;
+    const goldExp = Math.round((220 + mp.id * 55) * rwG.expMul);
+    grantRewards(rwG.gold, goldExp);
     saveGame(false);
-    setDialogue(`💰 ĐÁNH TAN ĐOÀN LƯƠNG! +650 Bạc & +${goldExp.toLocaleString('vi-VN')} EXP cho cả 3 Tướng!`);
+    setDialogue(`💰 THẮNG HOÀNG CÂN Lv.${lvG}! +${rwG.gold.toLocaleString('vi-VN')} Bạc & +${goldExp.toLocaleString('vi-VN')} EXP!${lvG < 10 ? ` Lần sau đánh Lv.${lvG+1}.` : ' Đã MAX Lv.10!'}`);
     B.specialMode = null; document.getElementById('btnFlee').style.display = 'none'; B.state = 'pause'; B.pauseTimer = 1.6; return;
   }
 
@@ -7713,17 +7726,21 @@ function updateActivityUI() {
     const sec = Math.ceil(ms / 1000);
     return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   };
+  const iL = document.getElementById('lubuInfo');
+  if (iL) { const rw = actReward('lubu'); iL.innerHTML = `<b>Lv.${actLevel('lubu')}/10</b><br>+${rw.gold.toLocaleString('vi-VN')}🪙 +${rw.seals} Ấn Bạc`; }
+  const iG = document.getElementById('goldInfo');
+  if (iG) { const rw = actReward('gold'); iG.innerHTML = `<b>Lv.${actLevel('gold')}/10</b><br>+${rw.gold.toLocaleString('vi-VN')}🪙 +EXP`; }
   const bL = document.getElementById('btnActLubu');
   if (bL) {
     const rem = ((S.actCd && S.actCd.lubu) || 0) - now;
     bL.disabled = rem > 0;
-    bL.textContent = rem > 0 ? `⏳ Hồi Lữ Bố (${fmtCd(rem)})` : '⚔️ Vào Chiến Lữ Bố';
+    bL.textContent = rem > 0 ? `⏳ ${fmtCd(rem)}` : '⚔️ Đánh';
   }
   const bG = document.getElementById('btnActGold');
   if (bG) {
     const rem = ((S.actCd && S.actCd.gold) || 0) - now;
     bG.disabled = rem > 0;
-    bG.textContent = rem > 0 ? `⏳ Hồi Đoàn Lương (${fmtCd(rem)})` : '🪙 Đánh Đoàn Lương';
+    bG.textContent = rem > 0 ? `⏳ ${fmtCd(rem)}` : '🪙 Đánh';
   }
 }
 
