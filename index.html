@@ -1003,12 +1003,12 @@
         <div class="act-grid">
           <div class="shop-card">
             <h4>👹 Khiêu Chiến Ma Thần Lữ Bố</h4>
-            <p>Đưa 3 tướng đấu trực diện Boss Siêu Cấp. Thắng thưởng <b>+1,800 Bạc &amp; +2 Đột Phá Đan</b> (Hồi 3 phút sau khi thắng).</p>
+            <p>Đưa 3 tướng đấu trực diện Boss Siêu Cấp. Thắng thưởng <b>+800 Bạc &amp; +2 Đột Phá Đan</b> (Hồi 3 phút sau khi thắng).</p>
             <button class="sbtn gold" id="btnActLubu">⚔️ Vào Chiến Lữ Bố</button>
           </div>
           <div class="shop-card">
             <h4>💰 Phục Kích Đoàn Lương Hoàng Cân</h4>
-            <p>Đánh tan 3 xe lương tinh nhuệ để cày nhanh <b>+1,400 Bạc &amp; EXP theo Map</b> (Hồi 2 phút sau khi thắng).</p>
+            <p>Đánh tan 3 xe lương tinh nhuệ để cày nhanh <b>+650 Bạc &amp; EXP theo Map</b> (Hồi 2 phút sau khi thắng).</p>
             <button class="sbtn green" id="btnActGold">🪙 Đánh Đoàn Lương</button>
           </div>
         </div>
@@ -5717,15 +5717,15 @@ function spawnBattleUnits(nType, forcedHeroId) {
     if (isBeast) { beastImg(beast, false); beastImg(beast, true); } else preloadHero(hid, stg);
     const rc = ROLE_CFG[def.role];
     // Máu quái dày hơn hẳn để trận kéo dài, có qua lại chiêu thức thay vì chết nhanh
-    const mult = (nType === 'boss' && i === 1) ? 7.6
-      : nType === 'boss' ? 3.0
-      : (nType === 'elite' && i === 1) ? 5.0
-      : nType === 'elite' ? 3.1
-      : nType === 'hidden' ? 3.2 : 3.2;
+    const mult = (nType === 'boss' && i === 1) ? 8.4
+      : nType === 'boss' ? 3.6
+      : (nType === 'elite' && i === 1) ? 6.0
+      : nType === 'elite' ? 3.7
+      : nType === 'hidden' ? 3.9 : 3.9;
     const lvS = 1 + (lv - 1) * 0.15;
     const tierScale = 0.85 + tc.rank * 0.14;
     const maxHp = Math.round(rc.hp * lvS * mult * tierScale);
-    const atk = Math.round(rc.atk * lvS * (nType === 'boss' ? 0.82 : nType === 'elite' ? 0.58 : nType === 'hidden' ? 0.60 : 0.55) * tierScale);
+    const atk = Math.round(rc.atk * lvS * (nType === 'boss' ? 0.90 : nType === 'elite' ? 0.70 : nType === 'hidden' ? 0.72 : 0.66) * tierScale);
     const slot = count === 1 ? slots[1] : slots[i];
     B.enemies.push({
       uid: 'e_' + i + '_' + Date.now(),
@@ -5799,7 +5799,7 @@ function startSpecialBattle(mode) {
         atkCd: 0.7 + i * 0.3, animRow: 0, frame: 0, frameTimer: 0, atkTimer: 0, lungeX: 0, hitFlash: 0
       });
     });
-    setDialogue('👹 HOẠT ĐỘNG: Ma Thần Lữ Bố giáng lâm! Hạ gục nhận +1,800 Bạc & +2 Đột Phá Đan!');
+    setDialogue('👹 HOẠT ĐỘNG: Ma Thần Lữ Bố giáng lâm! Hạ gục nhận +800 Bạc & +2 Đột Phá Đan!');
   } else {
     const goldIds = ['mitruc', 'taohong', 'chuthuong'];
     const slots = [{ x: 530, y: 268 }, { x: 492, y: 298 }, { x: 562, y: 318 }];
@@ -5813,7 +5813,7 @@ function startSpecialBattle(mode) {
         atkCd: 1.0 + i * 0.3, animRow: 0, frame: 0, frameTimer: 0, atkTimer: 0, lungeX: 0, hitFlash: 0
       });
     });
-    setDialogue('💰 HOẠT ĐỘNG: Đoàn Lương Hoàng Cân! Hạ gục nhận +1,400 Bạc & EXP lớn!');
+    setDialogue('💰 HOẠT ĐỘNG: Đoàn Lương Hoàng Cân! Hạ gục nhận +650 Bạc & EXP lớn!');
   }
   applyLeaderDebuffs();
   B.state = 'fighting';
@@ -5937,8 +5937,8 @@ function rollCaptures(nt) {
       msgs.push(`🎉 THU PHỤC [${e.def.tier}] ${e.def.name} (Lv.${e.lv}) vào Doanh Trại!`);
       B.popups.push({ x: e.x, y: e.y - 54, text: `🎉 [${e.def.tier}] THU PHỤC!`, col: TIER_CFG[e.def.tier].color, big: true, t: 0, dur: 1.25 });
     } else {
-      S.owned[e.id].lv = Math.min(199, S.owned[e.id].lv + 1); S.gold += 280;
-      msgs.push(`✨ Thu phục trùng [${e.def.tier}] ${e.def.name}: +1 Cấp (Lv.${S.owned[e.id].lv}) & +280 Bạc!`);
+      S.owned[e.id].lv = Math.min(199, S.owned[e.id].lv + 1); S.gold += 120;
+      msgs.push(`✨ Thu phục trùng [${e.def.tier}] ${e.def.name}: +1 Cấp (Lv.${S.owned[e.id].lv}) & +120 Bạc!`);
       B.popups.push({ x: e.x, y: e.y - 54, text: '✨ +1 CẤP!', col: TIER_CFG[e.def.tier].color, big: true, t: 0, dur: 1.25 });
     }
     spawnSparks(e.x, e.y - 24, ['#facc15', '#38bdf8', '#ffffff'], 24);
@@ -5948,6 +5948,74 @@ function rollCaptures(nt) {
 }
 
 /* ==================== 6. SKILL 1–6 CASTING TIED STRICTLY TO BIẾN HÌNH STAGE ==================== */
+// Mỗi skill chủ động kèm 1 hiệu ứng buff/debuff riêng theo tướng + ô skill
+const SKILL_FX = {
+  atkUp:   { icon: '⚔️', label: 'Đội +Công' },
+  shieldUp:{ icon: '🛡️', label: 'Đội +Khiên' },
+  critUp:  { icon: '★',  label: 'Đội +Bạo' },
+  spdUp:   { icon: '💨', label: 'Đội +Tốc' },
+  rageUp:  { icon: '🔥', label: 'Đội +Nộ' },
+  healUp:  { icon: '💚', label: 'Hồi máu đội' },
+  debAtk:  { icon: '⬇️', label: 'Địch −Công' },
+  debDef:  { icon: '💥', label: 'Địch −Giáp' },
+  slow:    { icon: '🐌', label: 'Địch chậm' },
+  dot:     { icon: '☠️', label: 'Địch độc' },
+  stun:    { icon: '💫', label: 'Địch choáng' }
+};
+const SKILL_FX_ROLE = {
+  tank:       ['shieldUp', 'debAtk', 'healUp', 'slow', 'atkUp', 'stun'],
+  fighter:    ['atkUp', 'debDef', 'critUp', 'spdUp', 'debAtk', 'dot'],
+  assassin:   ['critUp', 'dot', 'spdUp', 'debDef', 'stun', 'atkUp'],
+  strategist: ['rageUp', 'slow', 'debAtk', 'healUp', 'stun', 'shieldUp']
+};
+function skillFxOf(def, slotIdx) {
+  let hash = 0;
+  const key = def.id + '#' + slotIdx;
+  for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  const pool = SKILL_FX_ROLE[def.role] || SKILL_FX_ROLE.fighter;
+  const fxKey = pool[hash % pool.length];
+  return { key: fxKey, ...SKILL_FX[fxKey] };
+}
+function applySkillFx(caster, slotIdx, isUlt, side) {
+  if (!caster || !caster.def) return;
+  const fx = skillFxOf(caster.def, slotIdx);
+  const mag = [0.7, 0.85, 1, 1.15, 1.4, 1.8][slotIdx] * (isUlt ? 1.5 : 1);
+  const dur = 6;
+  const mine = (side === 'ally' ? B.allies.filter(a => !a.dead) : B.enemies.filter(e => e.hp > 0));
+  const foes = (side === 'ally' ? B.enemies.filter(e => e.hp > 0) : B.allies.filter(a => !a.dead));
+  const until = B.time + dur;
+  if (fx.key === 'atkUp') for (const u of mine) { u.fxAtkMul = 1 + 0.08 * mag; u.fxAtkUntil = until; }
+  else if (fx.key === 'shieldUp') for (const u of mine) { u.fxShieldMul = 1 - Math.min(0.45, 0.10 * mag); u.fxShieldUntil = until; }
+  else if (fx.key === 'critUp') for (const u of mine) { u.fxCritAdd = 0.12 * mag; u.fxCritUntil = until; }
+  else if (fx.key === 'spdUp') for (const u of mine) { u.fxSpdMul = 1 + 0.15 * mag; u.fxSpdUntil = until; }
+  else if (fx.key === 'rageUp') for (const u of mine) if (u.rage !== undefined) u.rage = Math.min(100, u.rage + 16 * mag * (u.rageMul || 1));
+  else if (fx.key === 'healUp') for (const u of mine) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.035 * mag);
+  else if (fx.key === 'debAtk') for (const u of foes) { u.fxAtkMul = 1 - Math.min(0.45, 0.10 * mag); u.fxAtkUntil = until; }
+  else if (fx.key === 'debDef') for (const u of foes) { u.fxDefMul = 1 - Math.min(0.6, 0.18 * mag); u.fxDefUntil = until; }
+  else if (fx.key === 'slow') for (const u of foes) { u.fxSlowMul = 1 + 0.18 * mag; u.fxSlowUntil = until; }
+  else if (fx.key === 'dot') for (const u of foes) { u.fxDotPct = 0.008 * mag; u.fxDotUntil = B.time + 5; }
+  else if (fx.key === 'stun') for (const u of foes) { if (!u.isBeastBoss) { u.atkCd += 0.7 * mag; if (u.skillCd !== undefined) u.skillCd += 0.7 * mag; } }
+  B.popups.push({ x: caster.x, y: caster.y - 92, text: fx.icon + ' ' + fx.label, col: side === 'ally' ? '#6ee7b7' : '#fca5a5', big: false, t: 0, dur: 1.0 });
+}
+function tickSkillFx(dt) {
+  for (const u of [...B.allies, ...B.enemies]) {
+    if (u.fxAtkUntil && B.time > u.fxAtkUntil) { u.fxAtkMul = 1; u.fxAtkUntil = 0; }
+    if (u.fxShieldUntil && B.time > u.fxShieldUntil) { u.fxShieldMul = 1; u.fxShieldUntil = 0; }
+    if (u.fxCritUntil && B.time > u.fxCritUntil) { u.fxCritAdd = 0; u.fxCritUntil = 0; }
+    if (u.fxSpdUntil && B.time > u.fxSpdUntil) { u.fxSpdMul = 1; u.fxSpdUntil = 0; }
+    if (u.fxDefUntil && B.time > u.fxDefUntil) { u.fxDefMul = 1; u.fxDefUntil = 0; }
+    if (u.fxSlowUntil && B.time > u.fxSlowUntil) { u.fxSlowMul = 1; u.fxSlowUntil = 0; }
+  }
+  B.fxTick = (B.fxTick || 0) + dt;
+  if (B.fxTick >= 1) {
+    B.fxTick -= 1;
+    for (const u of [...B.allies, ...B.enemies]) {
+      if (u.fxDotPct && B.time < (u.fxDotUntil || 0) && u.hp > 0 && !u.dead)
+        u.hp = Math.max(1, u.hp - u.maxHp * u.fxDotPct);
+    }
+  }
+}
+
 function castTacticalSkill(a, slotIdx) {
   const alive = B.enemies.filter(e => e.hp > 0);
   if (!alive.length) return;
@@ -5980,6 +6048,7 @@ function castTacticalSkill(a, slotIdx) {
     sx: a.x, sy: a.y, tx: tgt.x, ty: tgt.y,
     c1: a.def.c1, c2: a.def.c2, t: 0, dur: 0.55
   });
+  applySkillFx(a, slotIdx, false, 'ally');
   B.popups.push({
     x: a.x, y: a.y - 74,
     text: `S${slotIdx + 1}: ${sk.name}`,
@@ -6003,6 +6072,7 @@ function castAllyRageSkill(a) {
     a.animRow = 2; a.frame = 0; a.atkTimer = 0.78;
     for (const e of alive) hitUnit(a, e, a.atk * 1.95, a.def.c2, true);
     if (HEALER_IDS.has(a.id)) healTeamByHealer(a, 0.14);
+    applySkillFx(a, 1, true, 'ally');
     B.skillFx.push({ kind: 'aura', sx: a.x, sy: a.y, tx: tgt.x, ty: tgt.y, c1: a.def.c1, c2: a.def.c2, t: 0, dur: 0.7 });
     B.popups.push({ x: a.x, y: a.y - 78, text: `⚡ S2: ${sk2.name}!`, col: '#fef08a', big: true, t: 0, dur: 1.05 });
     setDialogue(`⚡ [Bậc I] ${a.def.name} tung Skill 2: ${sk2.name}! (Lv20 Biến Hình Bậc II mở thêm S3–S4!)`);
@@ -6015,6 +6085,7 @@ function castAllyRageSkill(a) {
     const sk4 = a.def.skills[3];
     a.animRow = 2; a.frame = 0; a.atkTimer = 0.85;
     for (const e of alive) hitUnit(a, e, a.atk * 2.85, a.def.c2, true);
+    applySkillFx(a, 3, true, 'ally');
     B.skillFx.push({ kind: 'cross', sx: a.x, sy: a.y, tx: tgt.x, ty: tgt.y, c1: a.def.c1, c2: a.def.c2, t: 0, dur: 0.8 });
     B.popups.push({ x: a.x, y: a.y - 78, text: `💠 S4: ${sk4.name}!`, col: '#38bdf8', big: true, t: 0, dur: 1.1 });
     setDialogue(`💠 [Bậc II] ${a.def.name} tung Skill 4: ${sk4.name}! (Lv40 Biến Hình Bậc III mở Tuyệt Kỹ S5 Cinema!)`);
@@ -6027,6 +6098,7 @@ function castAllyRageSkill(a) {
   const isGod = stg >= 3;
   const sk = a.def.skills[isGod ? 5 : 4];
   const dmgTotal = Math.round(a.atk * (isGod ? 6.4 : 3.9));
+  applySkillFx(a, isGod ? 5 : 4, true, 'ally');
 
   setDialogue(`${isGod ? '★ THẦN KỸ S6' : '⚡ TUYỆT KỸ S5'} — [${a.def.tier}] ${a.def.name}: ${sk.name}!`);
 
@@ -6084,8 +6156,8 @@ function claimIdleFarm() {
   const cappedSec = Math.min(elapsedSec, 12 * 3600);
   const battles = Math.floor(cappedSec / 60);
   const mp = MAPS[S.mapIdx];
-  const goldPer = Math.round((115 + mp.id * 50) * 0.5);
-  const expPer = Math.round((58 + mp.id * 29) * 0.5);
+  const goldPer = Math.round((55 + mp.id * 24) * 0.5);
+  const expPer = Math.round((42 + mp.id * 20) * 0.5);
   let gold = goldPer * battles;
   const exp = expPer * battles;
   let dans = 0;
@@ -6102,7 +6174,7 @@ function claimIdleFarm() {
       S.owned[hid] = { lv, exp: 0, stage: 0 };
       capMsgs.push(`🎉 Thu phục [${def.tier}] ${def.name} (Lv.${lv})`);
     } else {
-      S.owned[hid].lv = Math.min(199, S.owned[hid].lv + 1); gold += 280;
+      S.owned[hid].lv = Math.min(199, S.owned[hid].lv + 1); gold += 120;
       capMsgs.push(`✨ Trùng [${def.tier}] ${def.name} +1 cấp`);
     }
   }
@@ -6134,25 +6206,25 @@ function onVictoryEncounter() {
     S.dans += 2;
     S.actCd.lubu = Date.now() + ACT_CD_MS.lubu;
     const lubuExp = Math.round(280 + mp.id * 65);
-    grantRewards(1800, lubuExp);
+    grantRewards(800, lubuExp);
     saveGame(false);
-    setDialogue(`🏆 ĐẠI THẮNG MA THẦN LỮ BỐ! +1,800 Bạc, +2 Đột Phá Đan & +${lubuExp.toLocaleString('vi-VN')} EXP!`);
+    setDialogue(`🏆 ĐẠI THẮNG MA THẦN LỮ BỐ! +800 Bạc, +2 Đột Phá Đan & +${lubuExp.toLocaleString('vi-VN')} EXP!`);
     B.specialMode = null; B.state = 'pause'; B.pauseTimer = 1.8; return;
   }
   if (B.specialMode === 'gold') {
     S.actCd.gold = Date.now() + ACT_CD_MS.gold;
     const goldExp = Math.round(220 + mp.id * 55);
-    grantRewards(1400, goldExp);
+    grantRewards(650, goldExp);
     saveGame(false);
-    setDialogue(`💰 ĐÁNH TAN ĐOÀN LƯƠNG! +1,400 Bạc & +${goldExp.toLocaleString('vi-VN')} EXP cho cả 3 Tướng!`);
+    setDialogue(`💰 ĐÁNH TAN ĐOÀN LƯƠNG! +650 Bạc & +${goldExp.toLocaleString('vi-VN')} EXP cho cả 3 Tướng!`);
     B.specialMode = null; B.state = 'pause'; B.pauseTimer = 1.6; return;
   }
 
   const nt = B.curEncounterType;
   const gMul = (1 + B.mapBuffs.goldMul) * (nt === 'boss' ? 3.0 : nt === 'elite' ? 1.8 : 1.0);
   const eMul = nt === 'boss' ? 2.6 : nt === 'elite' ? 1.6 : 1.0;
-  const goldGain = Math.round((115 + mp.id * 50) * gMul);
-  const expGain  = Math.round((58 + mp.id * 29) * eMul);
+  const goldGain = Math.round((55 + mp.id * 24) * gMul);
+  const expGain  = Math.round((42 + mp.id * 20) * eMul);
   if (B.mapBuffs.shield > 0) B.mapBuffs.shield--;
 
   let extraMsg = '';
@@ -6254,6 +6326,7 @@ function grantRewards(goldGain, expGain) {
 
 function updateBattle(rawDt) {
   const dt = Math.min(0.05, rawDt) * S.speed;
+  tickSkillFx(dt);
   // Skill Chủ Tướng: hồi máu đội / độc địch theo giây
   if (B.state === 'fighting' && (B.leaderRegen || B.leaderDot)) {
     B.leaderTick = (B.leaderTick || 0) + dt;
@@ -6371,7 +6444,7 @@ function updateBattle(rawDt) {
     // ULT = skill mới nhất của bậc hiện tại, đầy nộ tự xuất (không cần bấm)
     if (a.rage >= 100 && aliveEnemies.length) { castAllyRageSkill(a); continue; }
 
-    a.atkCd -= dt * a.spd;
+    a.atkCd -= dt * a.spd * (a.fxSpdMul || 1) / (a.fxSlowMul || 1);
     if (a.atkCd <= 0 && aliveEnemies.length) {
       a.atkCd = 1.28; a.animRow = 2; a.frame = 0; a.atkTimer = 0.52;
       a.rage = Math.min(100, a.rage + 10 * a.rageMul);
@@ -6411,6 +6484,7 @@ function updateBattle(rawDt) {
       B.popups.push({ x: e.x, y: e.y - 96, text: `★ ${sk6.name}`, col: '#fde047', big: true, t: 0, dur: 1.4 });
       B.skillFx.push({ kind: 'cross', sx: e.x, sy: e.y, tx: activeAllies[0].x, ty: activeAllies[0].y, c1: e.def.c1, c2: '#fbbf24', t: 0, dur: 0.8 });
       setDialogue(`★ THẦN SKILL — ${e.def.name}: ${sk6.name}!`);
+      applySkillFx(e, 5, true, 'enemy');
       for (const a of activeAllies) hitUnit(e, a, e.atk * 2.0, e.def.c1, false);
       if (V6 && S.soundOn) V6.audio.play('cutin', true);
       continue;
@@ -6422,7 +6496,9 @@ function updateBattle(rawDt) {
     if (e.skillCd <= 0 && activeAllies.length) {
       e.skillCd = (e.isBoss ? 8 : 9) * (e.skillIntervalMul || 1);
       e.animRow = 2; e.frame = 0; e.atkTimer = 0.7; e.lungeX = -20;
-      const sk = e.def.skills[e.isBeastBoss ? (e.phase >= 2 ? 4 : 3) : ULT_SLOT[stageForLv(e.lv)]];
+      const eUltSlot = e.isBeastBoss ? (e.phase >= 2 ? 4 : 3) : ULT_SLOT[stageForLv(e.lv)];
+      const sk = e.def.skills[eUltSlot];
+      applySkillFx(e, eUltSlot, true, 'enemy');
       B.popups.push({ x: e.x, y: e.y - 74, text: `⚡ ${sk.name}`, col: '#fca5a5', big: !!e.isBoss, t: 0, dur: 1.0 });
       B.skillFx.push({ kind: e.isBoss ? 'cross' : 'slash', sx: e.x, sy: e.y, tx: activeAllies[0].x, ty: activeAllies[0].y, c1: e.def.c1, c2: e.def.c2, t: 0, dur: 0.55 });
       if (e.isBoss) {
@@ -6437,17 +6513,18 @@ function updateBattle(rawDt) {
 
     e.atkCd -= dt;
     if (e.atkCd <= 0 && activeAllies.length) {
-      e.atkCd = (e.isBoss ? 1.65 : 2.0) * (e.atkIntervalMul || 1); e.animRow = 2; e.frame = 0; e.atkTimer = 0.55;
+      e.atkCd = (e.isBoss ? 1.65 : 2.0) * (e.atkIntervalMul || 1) * (e.fxSlowMul || 1) / (e.fxSpdMul || 1); e.animRow = 2; e.frame = 0; e.atkTimer = 0.55;
       const tank = activeAllies.find(x => x.def.role === 'tank');
       const tgt = (tank && Math.random() < 0.55) ? tank : activeAllies[Math.floor(Math.random() * activeAllies.length)];
       // Đánh thường của quái: 30% tự xuất 1 skill cũ
       const eOld = e.isBeastBoss ? (e.phase >= 2 ? [0, 1, 2, 3] : [0, 1, 2]) : oldSkillSlots(stageForLv(e.lv));
-      if (eOld.length && Math.random() < 0.30) {
+      if (eOld.length && Math.random() < 0.35) {
         const slot = eOld[Math.floor(Math.random() * eOld.length)];
         const sk = e.def.skills[slot];
         e.lungeX = -20;
         B.popups.push({ x: e.x, y: e.y - 74, text: `S${slot + 1}: ${sk.name}`, col: '#fca5a5', big: false, t: 0, dur: 0.9 });
         B.skillFx.push({ kind: 'slash', sx: e.x, sy: e.y, tx: tgt.x, ty: tgt.y, c1: e.def.c1, c2: e.def.c2, t: 0, dur: 0.5 });
+        applySkillFx(e, slot, false, 'enemy');
         if (slot >= 2) { for (const a of activeAllies) hitUnit(e, a, e.atk * 1.1, e.def.c1, false); }
         else hitUnit(e, tgt, e.atk * 1.5, e.def.c1, false);
       } else if (e.def.role === 'strategist') {
@@ -6472,11 +6549,12 @@ function updateBattle(rawDt) {
 }
 
 function hitUnit(src, tgt, rawAtk, col, isAllyAttacking) {
-  const isCrit = isAllyAttacking && Math.random() < (src.crit || 0.22);
-  let dmg = rawAtk * (100 / (100 + (tgt.defStat || 10)));
+  const isCrit = isAllyAttacking && Math.random() < ((src.crit || 0.22) + (src.fxCritAdd || 0));
+  let dmg = rawAtk * (src.fxAtkMul || 1) * (100 / (100 + (tgt.defStat || 10) * (tgt.fxDefMul || 1)));
   if (isCrit) dmg *= 1.55;
   if (!isAllyAttacking && B.mapBuffs.shield > 0) dmg *= 0.75;
   if (!isAllyAttacking && tgt.dmgTakenMul) dmg *= tgt.dmgTakenMul;
+  if (tgt.fxShieldMul) dmg *= tgt.fxShieldMul;
   dmg = Math.max(6, Math.round(dmg * (0.92 + Math.random() * 0.16)));
 
   tgt.hp = Math.max(0, tgt.hp - dmg);
@@ -6999,13 +7077,13 @@ function openHeroModal(id) {
       return `
       <div class="sk-row ${isUnl ? 'unlocked' : 'locked'} ${idx >= 4 ? 'ult' : ''}">
         <div class="sk-name" style="color:${isUnl ? (idx >= 4 ? '#fef08a' : '#fff') : '#94a3b8'}">${isUnl ? '✓' : '🔒'} S${idx + 1} ${sk.name}</div>
-        <div class="sk-scale">${scaleTxt[idx]}</div>
+        <div class="sk-scale">${scaleTxt[idx]} • ${skillFxOf(h, idx).icon} ${skillFxOf(h, idx).label}</div>
       </div>`;
     }).join('');
   // Nút hành động trong chi tiết: lên cấp, biến hình, đặt Chủ Tướng / đưa vào đội
   const act = document.getElementById('hmActions');
   if (u) {
-    const lvCost = 90 + u.lv * 35;
+    const lvCost = 160 + u.lv * 70;
     const evoCost = getEvoCost(id);
     const evoReqLv = u.stage < 3 ? EVO_REQ_LV[u.stage] : 0;
     const canEvo = u.stage < 3 && u.lv >= evoReqLv && S.dans >= evoCost;
@@ -7020,7 +7098,7 @@ function openHeroModal(id) {
         : `<button class="sbtn" id="hmSwap">⚔️ Vào đội #${(B.selectedSlot || 0) + 1}</button>`}`;
     const lvBtn = document.getElementById('hmLvUp');
     if (lvBtn) lvBtn.addEventListener('click', () => {
-      const cost = 90 + u.lv * 35;
+      const cost = 160 + u.lv * 70;
       if (u.lv >= 199 || S.gold < cost) return;
       const prevLv = u.lv, oldSt = getHeroCombatStats(id);
       S.gold -= cost; u.lv++;
